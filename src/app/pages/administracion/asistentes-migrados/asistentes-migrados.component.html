@@ -1,0 +1,107 @@
+<div class="bg-white rounded-xl shadow p-6">
+  <!-- Header -->
+  <div class="border-b border-gray-300 mb-6 pb-2 flex items-center justify-between">
+    <h2 class="text-gray-900 text-left text-base font-semibold">
+      Historial de Asistentes Migrados
+    </h2>
+    <button class="px-3 py-1.5 rounded border text-sm" (click)="volver()">
+      Volver
+    </button>
+  </div>
+
+  <!-- Controles -->
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <div class="flex gap-2">
+      <input
+        type="text"
+        class="w-72 border border-gray-300 rounded-lg px-3 py-2 text-sm"
+        placeholder="Buscar por cédula o nombre"
+        [(ngModel)]="searchTerm"
+        (ngModelChange)="onSearchChange()"
+      />
+    </div>
+
+    <div class="flex items-center gap-2">
+      <span class="text-sm text-gray-600">Filas:</span>
+      <select class="border border-gray-300 rounded px-2 py-1 text-sm" [(ngModel)]="limit" (change)="changePage(1)">
+        <option *ngFor="let s of pageSizes" [value]="s">{{ s }}</option>
+      </select>
+       <button class="px-3 py-2 rounded bg-green-600 text-white hover:bg-green-700 text-sm"
+          (click)="exportarXls()" [disabled]="downloading">
+    Exportar XLS
+  </button>
+
+
+    </div>
+  </div>
+
+  <!-- Tabla -->
+  <div class="overflow-x-auto">
+    <table class="min-w-full bg-white border rounded-lg">
+      <thead>
+        <tr class="bg-gray-100 text-left text-sm font-semibold text-gray-700">
+          <th class="px-4 py-3">Cédula</th>
+          <th class="px-4 py-3">Nombre</th>
+          <th class="px-4 py-3">Curso</th>
+          <th class="px-4 py-3">Asistencias</th>
+          <th class="px-4 py-3">Inasistencias</th>
+          <th class="px-4 py-3">Adicionales</th>
+          <th class="px-4 py-3">Creado (EC)</th>
+        </tr>
+      </thead>
+
+      <tbody>
+        <!-- Loading -->
+        <tr *ngIf="loading">
+          <td class="px-4 py-6" colspan="8">
+            <div class="skeleton-stack">
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line"></div>
+              <div class="skeleton-line"></div>
+            </div>
+          </td>
+        </tr>
+
+        <!-- Vacío -->
+        <tr *ngIf="!loading && migrados.length === 0">
+          <td class="px-4 py-8 text-center text-gray-500" colspan="8">
+            No se encontraron registros migrados.
+          </td>
+        </tr>
+
+        <!-- Filas -->
+        <tr *ngFor="let a of migrados" class="border-t hover:bg-gray-50 text-sm text-gray-700">
+          <td class="px-4 py-2">{{ a.cedula }}</td>
+          <td class="px-4 py-2">{{ a.nombre }}</td>
+          <td class="px-4 py-2">{{ a.curso || 'curso no registrado' }}</td>
+
+          <td class="px-4 py-2">{{ (a.asistencias ?? 0) + (a.asistenciasInactivas ?? 0) + (a.asistenciasAdicionales ?? 0) }}</td>
+          <td class="px-4 py-2">{{ a.inasistencias ?? 0 }}</td>
+          <td class="px-4 py-2">{{ a.asistenciasAdicionales ?? 0 }}</td>
+          <td class="px-4 py-2">
+            {{ a.createdAtEcuador ? (a.createdAtEcuador | date:'short') : '-' }}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- Paginación -->
+  <div class="flex justify-between items-center mt-4 px-1">
+    <div class="text-sm text-gray-600">
+      Página {{ page }} de {{ totalPages }} · Total: {{ total }}
+    </div>
+
+    <div class="flex gap-1">
+      <button class="btn-page" [disabled]="page === 1" (click)="changePage(page - 1)">Anterior</button>
+
+      <ng-container *ngFor="let p of pages">
+        <button class="btn-page" [ngClass]="{ 'btn-page-active': page === p }" (click)="changePage(p)">
+          {{ p }}
+        </button>
+      </ng-container>
+
+      <button class="btn-page" [disabled]="page === totalPages" (click)="changePage(page + 1)">Siguiente</button>
+    </div>
+  </div>
+</div>

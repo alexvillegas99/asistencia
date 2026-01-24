@@ -1,1 +1,459 @@
+/*Importación de bootstrap*/
+@import 'bootstrap/dist/css/bootstrap.min.css';
+
 /* You can add global styles to this file, and also import other style files */
+:root {
+  /** primary **/
+  --header: #0059b7;
+  --primary: #0059b7;
+  --primary-degradado: rgba(0, 89, 183, .1);
+}
+
+.btn-cancel {
+  background-color: #E7EAEE !important;
+  color: #0059b7;
+  padding: .6rem .8rem;
+
+}
+
+@font-face {
+  font-family: Roboto;
+  src: url("assets/fonts/Roboto-Medium.ttf") format("opentype");
+}
+
+@font-face {
+  font-family: Poppins;
+  src: url(assets/fonts/Poppins-Regular.ttf) format("opentype");
+}
+
+
+* {
+  font-family: Poppins;
+}
+
+/*TODO: COLORES COOPE*/
+$color-1: #090912;
+$color-2: #0059B7;
+$color-3: #D9D9D9;
+$color-4: #264653;
+$color-texto: #5B6877;
+$color-texto-2: #2A2F35;
+$color-borde: #EEF5F9;
+$color-borde-icono: #D6DCE5;
+$color-borde-boton: #D0D5DD;
+$color-hover: #F8F8F9;
+$color-letra-header: #666E7D;
+$color-letra-row: #4B4B4B;
+
+$tamano-fuente-1: 18px;
+$tamano-fuente-2: 16px;
+$tamano-fuente-3: 14px;
+
+.boton-1 {
+  background-color: $color-2 !important;
+  border-radius: 6px;
+  color: #fff;
+}
+
+.boton-1:active, .boton-1:hover, .boton-1:focus {
+  color: #fff;
+}
+
+.boton-2 {
+  border: solid 2px $color-borde;
+  background-color: #fff;
+  border-radius: 6px;
+  color: $color-texto-2;
+}
+
+.boton2:active, .boton-2:hover, .boton-2:focus {
+  color: $color-texto-2;
+  background-color: #fff;
+  border: solid 2px $color-borde;
+}
+
+.btn-primary {
+  background-color: var(--primary) !important;
+  color: white;
+  border: none;
+  border-radius: 0.5rem;
+  padding: .6rem .8rem;
+  cursor: pointer;
+  font-size: 1rem;
+  font-weight: 300;
+  transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+body {
+  margin: 0px;
+}
+
+.scroll::-webkit-scrollbar {
+  width: 0px !important;
+  /* Oculta la barra de desplazamiento en navegadores webkit (Chrome, Safari, etc.) */
+}
+
+.scroll2::-webkit-scrollbar {
+  width: 5px !important;
+  /* Oculta la barra de desplazamiento en navegadores webkit (Chrome, Safari, etc.) */
+}
+
+.input-box {
+  width: 100%;
+  margin-top: 20px;
+
+  label {
+    color: #333;
+  }
+
+  input {
+    // font-family: 'Arial', sans-serif; /* Cambia 'Arial' por la fuente que prefieras */
+    font-size: 16px; /* Puedes ajustar el tamaño de la fuente */
+    width: 100%;
+    padding: 10px;
+    border: none;
+    border-radius: 5px;
+    box-sizing: border-box;
+    background-color: #EDF2F7;
+    height: 46px;
+    color: #7A828A;
+  }
+
+}
+
+// .input:focus,
+// input:valid {
+//   outline: none;
+//   border: 1.5px solid black;
+// }
+
+// .input:focus~label,
+// input:valid~label,
+// .input:read-only~label {
+//   transform: translateY(-50%) scale(0.8);
+//   background-color: white;
+//   padding: 0 0.2em;
+//   color: black;
+//   -webkit-transform: translateY(-50%) scale(0.8);
+//   -moz-transform: translateY(-50%) scale(0.8);
+//   -ms-transform: translateY(-50%) scale(0.8);
+//   -o-transform: translateY(-50%) scale(0.8);
+// }
+
+.icon-input {
+  position: absolute;
+  right: 0.5rem;
+  top: 0.7rem;
+  bottom: 4px;
+  z-index: 10;
+  border-radius: 4px;
+  text-align: center;
+  width: 1.2rem;
+  cursor: pointer;
+}
+
+//
+.switch {
+  /* switch */
+  --switch-width: 46px;
+  --switch-height: 24px;
+  --switch-bg: rgb(131, 131, 131);
+  --switch-checked-bg: rgb(0, 218, 80);
+  --switch-offset: calc((var(--switch-height) - var(--circle-diameter)) / 2);
+  --switch-transition: all .2s cubic-bezier(0.27, 0.2, 0.25, 1.51);
+  /* circle */
+  --circle-diameter: 18px;
+  --circle-bg: #fff;
+  --circle-shadow: 1px 1px 2px rgba(146, 146, 146, 0.45);
+  --circle-checked-shadow: -1px 1px 2px rgba(163, 163, 163, 0.45);
+  --circle-transition: var(--switch-transition);
+  /* icon */
+  --icon-transition: all .2s cubic-bezier(0.27, 0.2, 0.25, 1.51);
+  --icon-cross-color: var(--switch-bg);
+  --icon-cross-size: 6px;
+  --icon-checkmark-color: var(--switch-checked-bg);
+  --icon-checkmark-size: 10px;
+  /* effect line */
+  --effect-width: calc(var(--circle-diameter) / 2);
+  --effect-height: calc(var(--effect-width) / 2 - 1px);
+  --effect-bg: var(--circle-bg);
+  --effect-border-radius: 1px;
+  --effect-transition: all .2s ease-in-out;
+}
+
+.switch input {
+  display: none;
+}
+
+.switch {
+  display: inline-block;
+}
+
+.switch svg {
+  -webkit-transition: var(--icon-transition);
+  -o-transition: var(--icon-transition);
+  transition: var(--icon-transition);
+  position: absolute;
+  height: auto;
+}
+
+.switch .checkmark {
+  width: var(--icon-checkmark-size);
+  color: var(--icon-checkmark-color);
+  -webkit-transform: scale(0);
+  -ms-transform: scale(0);
+  transform: scale(0);
+}
+
+.switch .cross {
+  width: var(--icon-cross-size);
+  color: var(--icon-cross-color);
+}
+
+.slider {
+  -webkit-box-sizing: border-box;
+  box-sizing: border-box;
+  width: var(--switch-width);
+  height: var(--switch-height);
+  background: var(--switch-bg);
+  border-radius: 999px;
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  position: relative;
+  -webkit-transition: var(--switch-transition);
+  -o-transition: var(--switch-transition);
+  transition: var(--switch-transition);
+  cursor: pointer;
+}
+
+.circle {
+  width: var(--circle-diameter);
+  height: var(--circle-diameter);
+  background: var(--circle-bg);
+  border-radius: inherit;
+  -webkit-box-shadow: var(--circle-shadow);
+  box-shadow: var(--circle-shadow);
+  display: -webkit-box;
+  display: -ms-flexbox;
+  display: flex;
+  -webkit-box-align: center;
+  -ms-flex-align: center;
+  align-items: center;
+  -webkit-box-pack: center;
+  -ms-flex-pack: center;
+  justify-content: center;
+  -webkit-transition: var(--circle-transition);
+  -o-transition: var(--circle-transition);
+  transition: var(--circle-transition);
+  z-index: 1;
+  position: absolute;
+  left: var(--switch-offset);
+}
+
+.slider::before {
+  content: "";
+  position: absolute;
+  width: var(--effect-width);
+  height: var(--effect-height);
+  left: calc(var(--switch-offset) + (var(--effect-width) / 2));
+  background: var(--effect-bg);
+  border-radius: var(--effect-border-radius);
+  -webkit-transition: var(--effect-transition);
+  -o-transition: var(--effect-transition);
+  transition: var(--effect-transition);
+}
+
+/* actions */
+
+.switch input:checked+.slider {
+  background: var(--switch-checked-bg);
+}
+
+.switch input:checked+.slider .checkmark {
+  -webkit-transform: scale(1);
+  -ms-transform: scale(1);
+  transform: scale(1);
+}
+
+.switch input:checked+.slider .cross {
+  -webkit-transform: scale(0);
+  -ms-transform: scale(0);
+  transform: scale(0);
+}
+
+.switch input:checked+.slider::before {
+  left: calc(100% - var(--effect-width) - (var(--effect-width) / 2) - var(--switch-offset));
+}
+
+.switch input:checked+.slider .circle {
+  left: calc(100% - var(--circle-diameter) - var(--switch-offset));
+  -webkit-box-shadow: var(--circle-checked-shadow);
+  box-shadow: var(--circle-checked-shadow);
+}
+
+/* Personaliza la barra de desplazamiento para navegadores webkit (Chrome, Safari) */
+.card-list::-webkit-scrollbar {
+  width: 8px;
+  /* Ajusta el ancho del scrollbar */
+}
+
+.card-list::-webkit-scrollbar-track {
+  background: #f1f1f1;
+  /* Color del fondo del track del scrollbar */
+  border-radius: 10px;
+  /* Bordes redondeados del track */
+}
+
+.card-list::-webkit-scrollbar-thumb {
+  background: #888;
+  /* Color del pulgar del scrollbar */
+  border-radius: 10px;
+  /* Bordes redondeados del pulgar */
+}
+
+.card-list::-webkit-scrollbar-thumb:hover {
+  background: #555;
+  /* Color del pulgar del scrollbar al pasar el mouse por encima */
+}
+
+thead th {
+  background-color: $color-hover !important;
+  font-weight: 400;
+}
+
+tbody tr td{
+  font-weight: 200;
+  color: #666E7D;
+}
+
+.table-bordered-sides {
+  border-left: 1px solid #dee2e6;
+  border-right: 1px solid #dee2e6;
+}
+
+.table-bordered-sides th,
+.table-bordered-sides td {
+  border-left: none;
+  border-right: none;
+}
+
+.table-bordered-sides tr:first-child th,
+.table-bordered-sides tr:first-child td {
+  border-top: none;
+}
+
+.table-bordered-sides tr:last-child th,
+.table-bordered-sides tr:last-child td {
+  border-bottom: none;
+}
+
+
+.flex-container {
+  display: flex;
+  flex-wrap: nowrap;
+  justify-content: space-between;
+  align-items: center;
+  align-content: flex-end;
+  overflow: auto;
+  flex-direction: row;
+  border-bottom: 2px solid $color-borde;
+  margin-left: -1rem;
+  padding-inline: 2rem;
+
+  .item {
+    button {
+      img {
+        width: 14px;
+      }
+    }
+  }
+
+  .item:first-child {
+    margin: 5px;
+
+    h1 {
+      margin-top: 0.5rem;
+      font-size: 18px;
+      font-weight: 400;
+      line-height: 27px;
+      text-align: left;
+      color: $color-texto-2;
+    }
+
+    h2 {
+      margin-top: 0.5rem;
+      font-family: Poppins;
+      font-size: 16px;
+      font-weight: 300;
+      line-height: 27px;
+      text-align: left;
+      color: $color-texto-2;
+    }
+  }
+
+}
+
+.filters {
+  display: flex;
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+}
+.btn { @apply inline-flex items-center gap-2 px-3 py-2 rounded-lg border hover:shadow-sm active:scale-[.98] transition; }
+.btn-primary { @apply bg-black text-white border-black; }
+.btn-ghost { @apply border-slate-300; }
+.badge { @apply text-xs px-2 py-0.5 rounded-full border; }
+.badge-green { @apply border-green-600 text-green-700 bg-green-50; }
+.badge-gray  { @apply border-slate-400 text-slate-700 bg-slate-50; }
+.input { @apply border rounded-lg px-3 py-2 w-full; }
+.label { @apply block text-sm font-medium mb-1; }
+.card  { @apply border rounded-2xl p-4 hover:shadow-sm transition; }
+.skeleton { @apply animate-pulse bg-slate-200 rounded; }
+/* Contenedor del contenido renderizado (tu div .lesson-content) */
+.lesson-content { line-height: 1.65; }
+
+/* CKEditor suele envolver tablas en <figure class="table"> */
+.lesson-content figure.table { margin: .75rem 0; overflow-x: auto; }
+.lesson-content figure.table > table { width: 100%; border-collapse: collapse; }
+
+/* Tablas “normales” también */
+.lesson-content table { width: 100%; border-collapse: collapse; }
+
+/* Bordes y padding */
+.lesson-content th,
+.lesson-content td {
+  border: 1px solid #e5e7eb;       /* slate-200 */
+  padding: .5rem .75rem;
+  text-align: left;
+  vertical-align: top;
+}
+
+/* Encabezados */
+.lesson-content thead th {
+  background: #f8fafc;             /* slate-50 */
+  font-weight: 600;
+}
+
+/* Zebra */
+.lesson-content tbody tr:nth-child(even) {
+  background: #f9fafb;             /* slate-50/100 */
+}
+
+/* Caption */
+.lesson-content caption {
+  caption-side: top;
+  text-align: left;
+  color: #6b7280;                   /* slate-500 */
+  font-size: .875rem;
+  margin-bottom: .25rem;
+}
+
+/* Imágenes y iframes dentro del contenido */
+.lesson-content img { max-width: 100%; height: auto; border-radius: .5rem; }
+.lesson-content iframe { max-width: 100%; }

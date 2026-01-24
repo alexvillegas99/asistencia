@@ -1,0 +1,4 @@
+<app-navbar [navDatas]="navData" (onToggleSideNav)="onToggleSideNav($event)"
+    [ngClass]="{ 'nav-list-open': isSideNavCollapsed }"></app-navbar>
+<app-main [collapsed]="isSideNavCollapsed" [screenWidth]="screenWidth" class="display-area p-3 scroll"
+    [ngClass]="{ 'display-area-shrink': isSideNavCollapsed }"></app-main>

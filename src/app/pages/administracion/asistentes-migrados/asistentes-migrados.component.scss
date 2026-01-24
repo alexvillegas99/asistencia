@@ -1,0 +1,45 @@
+/* Badges */
+.badge-ok {
+  background: #dcfce7; /* green-100 */
+  color: #166534;      /* green-700 */
+}
+.badge-muted {
+  background: #e5e7eb; /* gray-200 */
+  color: #374151;      /* gray-700 */
+}
+
+/* Botones de paginación */
+.btn-page {
+  padding: 0.25rem 0.75rem;
+  border-radius: 0.375rem;
+  font-size: 0.875rem;
+  background: #f3f4f6; /* gray-100 */
+  border: 1px solid #e5e7eb;
+}
+.btn-page:hover { background: #e5e7eb; }
+.btn-page:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-page-active {
+  background: #6d28d9; /* purple-700 */
+  color: white;
+  border-color: #6d28d9;
+}
+
+/* Skeleton loader */
+.skeleton-stack { display: grid; gap: 8px; }
+.skeleton-line {
+  height: 14px;
+  border-radius: 6px;
+  background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 37%, #f3f4f6 63%);
+  background-size: 400% 100%;
+  animation: shimmer 1.2s infinite;
+}
+@keyframes shimmer {
+  0% { background-position: 100% 0; }
+  100% { background-position: 0 0; }
+}
+
+/* Responsive tabla */
+@media (max-width: 768px) {
+  table { font-size: 12px; }
+  .w-72 { width: 100% !important; }
+}

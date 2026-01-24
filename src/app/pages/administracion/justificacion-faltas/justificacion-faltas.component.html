@@ -1,0 +1,151 @@
+<div class="max-w-5xl mx-auto p-4 space-y-6">
+
+  <!-- HEADER + ESTUDIANTE -->
+  <div class="bg-white border rounded p-4 space-y-3">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+      <div>
+        <h2 class="text-base font-semibold">Justificación de faltas</h2>
+        <p class="text-xs text-gray-500">
+          Busque por cédula y justifique faltas pendientes
+        </p>
+      </div>
+
+      <div class="flex gap-2 w-full md:w-auto">
+        <input
+          type="text"
+          [(ngModel)]="cedula"
+          placeholder="Cédula"
+          maxlength="10"
+          class="flex-1 md:w-48 border rounded px-2 py-1.5 text-sm focus:outline-none focus:ring"
+        />
+        <button
+          (click)="buscarCedula()"
+          class="bg-blue-600 text-white px-4 py-1.5 rounded text-sm"
+        >
+          Buscar
+        </button>
+      </div>
+    </div>
+
+    <!-- INFO ESTUDIANTE -->
+    <div *ngIf="asistente" class="flex items-center justify-between bg-blue-50 border border-blue-200 rounded px-3 py-2">
+      <div>
+        <p class="text-xs text-gray-500">Estudiante</p>
+        <p class="text-sm font-semibold text-blue-900">
+          {{ asistente.nombre }}
+        </p>
+      </div>
+      <p class="text-xs text-gray-600">
+        CI: {{ asistente.cedula }}
+      </p>
+    </div>
+  </div>
+
+  <!-- CURSO + RESUMEN -->
+  <div *ngIf="resumen" class="bg-white border rounded p-4 space-y-3">
+
+  <!-- CURSO -->
+<div *ngIf="cursos.length > 0" class="bg-white border rounded p-4 flex items-center gap-3">
+  <p class="text-sm font-medium whitespace-nowrap">Curso</p>
+  <select
+    class="flex-1 border rounded px-2 py-1.5 text-sm"
+    (change)="onCursoChange($event)"
+  >
+    <option *ngFor="let c of cursos; index as i" [value]="i">
+      {{ c.nombre }}
+    </option>
+  </select>
+</div>
+
+
+    <!-- KPIs -->
+    <div class="grid grid-cols-4 gap-3 text-center text-sm">
+      <div>
+        <p class="text-xs text-gray-500">Asistió</p>
+        <p class="font-semibold text-green-600">
+          {{ resumen.diasConAsistencia }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-gray-500">Faltas</p>
+        <p class="font-semibold text-red-600">
+          {{ resumen.totalFaltas }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-gray-500">Esperados</p>
+        <p class="font-semibold">
+          {{ resumen.totalDiasEsperados }}
+        </p>
+      </div>
+
+      <div>
+        <p class="text-xs text-gray-500">%</p>
+        <p class="font-semibold text-blue-600">
+          {{ resumen.porcentajeAsistencia }}%
+        </p>
+      </div>
+    </div>
+
+    <!-- PROGRESO -->
+    <div class="w-full bg-gray-200 rounded h-2 overflow-hidden">
+      <div
+        class="h-full bg-blue-600"
+        [style.width.%]="resumen.porcentajeAsistencia"
+      ></div>
+    </div>
+  </div>
+
+  <!-- FALTAS (PRIORIDAD) -->
+  <div *ngIf="faltas.length" class="bg-white border rounded p-4 space-y-2">
+    <div class="flex items-center justify-between">
+      <h3 class="text-sm font-semibold text-red-600">
+        Faltas pendientes
+      </h3>
+      <span class="text-xs text-gray-500">
+        {{ faltas.length }}
+      </span>
+    </div>
+
+    <div
+      *ngFor="let fecha of faltas"
+      class="flex items-center justify-between bg-red-50 border rounded px-3 py-2"
+    >
+      <span class="text-sm">{{ fecha }}</span>
+      <button
+        (click)="justificar(fecha)"
+        class="bg-green-600 text-white px-3 py-1 rounded text-xs"
+      >
+        Justificar
+      </button>
+    </div>
+  </div>
+
+  <!-- ASISTENCIAS -->
+  <div *ngIf="registros.length" class="bg-white border rounded p-4">
+    <h3 class="text-sm font-semibold mb-2">Asistencias registradas</h3>
+
+    <div class="divide-y text-sm">
+      <div
+        *ngFor="let r of registros"
+        class="flex items-center justify-between py-2"
+      >
+        <span>{{ r.fecha }}</span>
+        <span class="text-xs text-gray-500">
+          {{ r.registrosEnElDia }} registros
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <!-- SIN FALTAS -->
+  <p
+    *ngIf="cursoSeleccionado !== null && faltas.length === 0"
+    class="text-center text-green-600 text-sm"
+  >
+    No existen faltas pendientes por justificar.
+  </p>
+
+</div>

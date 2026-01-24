@@ -1,0 +1,28 @@
+<div class="container d-flex flex-column align-items-center justify-content-center vh-100">
+  <h1 class="mb-4 text-primary fw-bold">Escáner de Código QR</h1>
+
+  <!-- Formulario para Validar Código -->
+  <div *ngIf="!codigoValidado" class="mb-4 text-center w-50">
+      <label for="codigo" class="form-label fw-bold">Ingrese Código de Validación</label>
+      <input type="text" class="form-control mb-2 text-center" [(ngModel)]="codigoIngresado" name="codigo" placeholder="Ingrese código aquí" required />
+      <button class="btn btn-success w-100" (click)="validarCodigo()">Validar Código</button>
+  </div>
+
+  <!-- Pantalla Inicial -->
+  <div *ngIf="codigoValidado && !scanning" class="text-center">
+      <p class="text-muted">Haz clic en el botón para iniciar el escaneo</p>
+      <button class="btn btn-lg btn-primary px-5" (click)="validarCodigoAntesDeEscanear()">
+          <i class="bi bi-camera-video"></i> Iniciar Escaneo
+      </button>
+  </div>
+
+  <!-- Pantalla de Escaneo -->
+  <div *ngIf="codigoValidado && scanning" class="text-center">
+      <div class="video-container border rounded overflow-hidden mb-3">
+          <video #videoElement width="100%" height="100%" autoplay muted playsinline></video>
+      </div>
+      <button class="btn btn-lg btn-danger px-5" (click)="reloadComponent()">
+          <i class="bi bi-stop-circle"></i> Detener Escaneo
+      </button>
+  </div>
+</div>

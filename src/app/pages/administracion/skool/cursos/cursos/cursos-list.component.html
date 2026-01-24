@@ -1,0 +1,575 @@
+<div class="p-4 sm:p-6">
+  <!-- BARRA -->
+  <div
+    class="sticky top-0 z-10 mb-4 sm:mb-6 bg-white/80 backdrop-blur supports-[backdrop-filter]:bg-white/60 border-b border-slate-200/60"
+  >
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-3 py-3">
+      <!-- Buscador -->
+      <div class="relative flex-1 min-w-[200px]">
+        <input
+          [(ngModel)]="q"
+          (keyup.enter)="reload()"
+          (ngModelChange)="onSearchChange($event)"
+          type="text"
+          placeholder="Buscar curso…"
+          class="w-full rounded-xl border border-slate-300 bg-white/70 px-4 py-2.5 pl-10 outline-none focus:border-slate-400 focus:bg-white"
+          aria-label="Buscar curso"
+        />
+        <svg
+          class="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 h-5 w-5 text-slate-400"
+          viewBox="0 0 24 24"
+          fill="none"
+          aria-hidden="true"
+        >
+          <path
+            d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 1 1 0-15 7.5 7.5 0 0 1 0 15Z"
+            stroke="currentColor"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+        </svg>
+      </div>
+
+      <!-- Filtros -->
+      <div class="flex flex-wrap gap-2 sm:gap-3 md:flex-nowrap">
+        <div class="flex-1 min-w-[120px]">
+          <select
+            [(ngModel)]="status"
+            (change)="page.set(1); reload()"
+            class="w-full rounded-xl border border-slate-300 bg-white/70 px-3 py-2.5 text-slate-700 focus:border-slate-400 focus:bg-white"
+          >
+            <option value="">Todos</option>
+            <option value="published">Publicado</option>
+            <option value="draft">Borrador</option>
+            <option value="archived">Archivado</option>
+          </select>
+        </div>
+
+        <div class="flex-1 min-w-[120px]">
+          <select
+            [(ngModel)]="visibility"
+            (change)="page.set(1); reload()"
+            class="w-full rounded-xl border border-slate-300 bg-white/70 px-3 py-2.5 text-slate-700 focus:border-slate-400 focus:bg-white"
+          >
+            <option value="">Todas</option>
+            <option value="public">Público</option>
+            <option value="private">Privado</option>
+          </select>
+        </div>
+
+        <div class="flex-1 min-w-[140px]">
+          <select
+            [(ngModel)]="sort"
+            (change)="page.set(1); reload()"
+            class="w-full rounded-xl border border-slate-300 bg-white/70 px-3 py-2.5 text-slate-700 focus:border-slate-400 focus:bg-white"
+          >
+            <option value="-createdAt">Más recientes</option>
+            <option value="createdAt">Más antiguos</option>
+            <option value="title">Título A–Z</option>
+            <option value="-title">Título Z–A</option>
+          </select>
+        </div>
+
+        <div class="flex-1 min-w-[180px]">
+          <select
+            [(ngModel)]="communityFilter"
+            (change)="page.set(1); reload()"
+            class="w-full rounded-xl border border-slate-300 bg-white/70 px-3 py-2.5 text-slate-700 focus:border-slate-400 focus:bg-white"
+          >
+            <option value="">Todas las comunidades</option>
+            <option *ngFor="let co of communityOptions()" [ngValue]="co._id">
+              {{ co.name }}
+            </option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex items-center gap-2 sm:gap-3 sm:ml-auto">
+        <button
+          (click)="reload()"
+          class="rounded-xl border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50"
+        >
+          Buscar
+        </button>
+        <button
+          (click)="clear()"
+          class="rounded-xl border border-slate-300 px-4 py-2.5 text-slate-700 hover:bg-slate-50"
+        >
+          Limpiar
+        </button>
+        <button
+          (click)="openCreate()"
+          class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-white hover:bg-black"
+        >
+          <svg
+            class="h-4 w-4"
+            viewBox="0 0 24 24"
+            fill="none"
+            aria-hidden="true"
+          >
+            <path
+              d="M12 5v14M5 12h14"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+          Nuevo
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Skeleton -->
+  <div
+    *ngIf="loading()"
+    class="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+  >
+    <div
+      *ngFor="let _ of [1, 2, 3, 4, 5, 6, 7, 8]"
+      class="rounded-2xl border border-slate-200 p-3"
+    >
+      <div
+        class="mb-3 aspect-video w-full animate-pulse rounded-xl bg-slate-200"
+      ></div>
+      <div class="mb-2 h-5 w-2/3 animate-pulse rounded bg-slate-200"></div>
+      <div class="mb-2 h-4 w-full animate-pulse rounded bg-slate-200"></div>
+      <div class="mb-2 h-4 w-3/4 animate-pulse rounded bg-slate-200"></div>
+      <div class="flex gap-2">
+        <div class="h-9 w-24 animate-pulse rounded-lg bg-slate-200"></div>
+        <div class="h-9 w-28 animate-pulse rounded-lg bg-slate-200"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div
+    *ngIf="!loading() && (items()?.length ?? 0) === 0"
+    class="rounded-2xl border border-dashed border-slate-300 p-10 sm:p-12 text-center text-slate-600"
+  >
+    <div class="mb-2 text-lg font-semibold">No hay cursos</div>
+    <div class="mb-5">Crea tu primer curso para comenzar.</div>
+    <button
+      (click)="openCreate()"
+      class="inline-flex items-center gap-2 rounded-xl bg-slate-900 px-4 py-2.5 text-white hover:bg-black"
+    >
+      Crear curso
+    </button>
+  </div>
+
+  <!-- Grid -->
+  <div
+    *ngIf="!loading() && (items()?.length ?? 0) > 0"
+    class="grid gap-4 sm:gap-5 grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4"
+  >
+    <article
+      *ngFor="let c of items() ?? []; trackBy: trackById"
+      class="group rounded-2xl border border-slate-200 bg-white/80 p-3 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md"
+    >
+      <!-- Cover -->
+      <div class="relative overflow-hidden rounded-xl bg-slate-100">
+        <img
+          *ngIf="c?.cover?.url as cover; else noCover"
+          [src]="cover"
+          alt="Portada del curso"
+          class="aspect-video w-full object-cover"
+          referrerpolicy="no-referrer"
+          loading="lazy"
+          decoding="async"
+        />
+        <ng-template #noCover>
+          <div
+            class="grid aspect-video w-full place-items-center text-slate-400"
+          >
+            <span class="text-sm">Sin portada</span>
+          </div>
+        </ng-template>
+
+        <!-- Badges -->
+        <div class="absolute left-2 top-2 flex flex-wrap gap-2">
+          <span
+            class="rounded-full px-2.5 py-1 text-xs font-medium ring-1"
+            [ngClass]="
+              c.status === 'published'
+                ? 'bg-emerald-50 text-emerald-700 ring-emerald-200'
+                : c.status === 'archived'
+                ? 'bg-amber-50 text-amber-700 ring-amber-200'
+                : 'bg-slate-100 text-slate-600 ring-slate-200'
+            "
+          >
+            {{
+              c.status === "published"
+                ? "Publicado"
+                : c.status === "archived"
+                ? "Archivado"
+                : "Borrador"
+            }}
+          </span>
+          <span
+            class="rounded-full px-2.5 py-1 text-xs font-medium ring-1"
+            [ngClass]="
+              c.visibility === 'public'
+                ? 'bg-blue-50 text-blue-700 ring-blue-200'
+                : 'bg-slate-100 text-slate-600 ring-slate-200'
+            "
+          >
+            {{ c.visibility === "public" ? "Público" : "Privado" }}
+          </span>
+        </div>
+      </div>
+
+      <!-- Body -->
+      <div class="mt-3">
+        <div class="line-clamp-1 font-semibold text-slate-900">
+          {{ c.title || "Sin título" }}
+        </div>
+        <p class="mt-1 line-clamp-2 text-sm text-slate-600">
+          {{ c.description || "—" }}
+        </p>
+        <div
+          class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-500"
+        >
+          <span class="truncate max-w-[60%]">Slug: {{ c.slug || "—" }}</span>
+          <span class="opacity-40 hidden sm:inline">•</span>
+          <span>Creado: {{ (c?.createdAt | date : "shortDate") || "—" }}</span>
+        </div>
+      </div>
+
+      <!-- Actions -->
+  <div class="mt-3 flex flex-wrap items-center gap-2">
+  <!-- Editar -->
+  <button
+    type="button"
+    (click)="openEdit(c)"
+    class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50"
+    aria-label="Editar curso"
+    title="Editar curso"
+  >
+    <!-- lápiz -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <path d="M12 20h9" />
+      <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z" />
+    </svg>
+    Editar
+  </button>
+
+  <!-- Publicar / Despublicar -->
+  <button
+    type="button"
+    (click)="togglePublishUI(c)"
+    [disabled]="publishLoadingId === c.id"
+    class="inline-flex items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 disabled:opacity-50"
+    [attr.aria-busy]="publishLoadingId === c.id ? 'true' : null"
+    [attr.aria-label]="c.status === 'published' ? 'Despublicar curso' : 'Publicar curso'"
+    [title]="c.status === 'published' ? 'Despublicar' : 'Publicar'"
+  >
+    <ng-container *ngIf="publishLoadingId !== c.id; else pubLoading">
+      <svg *ngIf="c.status !== 'published'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M5 12h14" />
+        <path d="M12 5v14" />
+      </svg>
+      <svg *ngIf="c.status === 'published'" xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M20 6 9 17l-5-5" />
+      </svg>
+      {{ c.status === 'published' ? 'Despublicar' : 'Publicar' }}
+    </ng-container>
+    <ng-template #pubLoading>
+      <!-- spinner simple -->
+      <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+        <path class="opacity-75" d="M4 12a8 8 0 0 1 8-8" stroke="currentColor"></path>
+      </svg>
+      Guardando…
+    </ng-template>
+  </button>
+
+  <!-- Separador flexible para empujar acciones peligrosas a la derecha -->
+  <span class="ml-auto"></span>
+
+  <!-- Eliminar -->
+  <button
+    type="button"
+    (click)="confirmRemove(c)"
+    [disabled]="deleteLoadingId === c.id"
+    class="inline-flex items-center gap-2 rounded-lg border border-rose-200 bg-white px-3 py-2 text-sm font-medium text-rose-600 hover:bg-rose-50 disabled:opacity-50"
+    aria-label="Eliminar curso"
+    title="Eliminar curso"
+  >
+    <ng-container *ngIf="deleteLoadingId !== c.id; else delLoading">
+      <!-- tacho -->
+      <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+        viewBox="0 0 24 24" fill="none" stroke="currentColor">
+        <path d="M3 6h18" />
+        <path d="M8 6V4h8v2" />
+        <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
+        <path d="M10 11v6" />
+        <path d="M14 11v6" />
+      </svg>
+      Eliminar
+    </ng-container>
+    <ng-template #delLoading>
+      <svg class="h-4 w-4 animate-spin" viewBox="0 0 24 24" fill="none">
+        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor"></circle>
+        <path class="opacity-75" d="M4 12a8 8 0 0 1 8-8" stroke="currentColor"></path>
+      </svg>
+      Eliminando…
+    </ng-template>
+  </button>
+
+  <!-- Secciones -->
+  <a
+    [routerLink]="['/skool/cursos', c.id, 'secciones']"
+    class="inline-flex items-center gap-2 rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+    aria-label="Gestionar secciones"
+    title="Gestionar secciones"
+  >
+    <!-- lista -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4"
+      viewBox="0 0 24 24" fill="none" stroke="currentColor">
+      <path d="M8 6h13" />
+      <path d="M8 12h13" />
+      <path d="M8 18h13" />
+      <path d="M3 6h.01" />
+      <path d="M3 12h.01" />
+      <path d="M3 18h.01" />
+    </svg>
+    Secciones
+  </a>
+</div>
+
+    </article>
+  </div>
+
+  <!-- Paginación -->
+  <div
+    *ngIf="!loading() && total() > limit"
+    class="mt-6 flex flex-col sm:flex-row items-center gap-3 sm:justify-between"
+  >
+    <div class="text-sm text-slate-600">
+      Página {{ page() }} ·
+      <span class="tabular-nums">{{
+        (items()?.length || 0) + (page() - 1) * limit
+      }}</span>
+      de
+      <span class="tabular-nums">{{ total() }}</span>
+    </div>
+    <div class="flex gap-2">
+      <button
+        (click)="prevPage()"
+        [disabled]="page() === 1"
+        class="rounded-xl border px-3 py-2 text-sm disabled:opacity-50"
+      >
+        Anterior
+      </button>
+      <button
+        (click)="nextPage()"
+        [disabled]="page() * limit >= total()"
+        class="rounded-xl border px-3 py-2 text-sm disabled:opacity-50"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL NUEVO ===== -->
+<div
+  *ngIf="modalOpen()"
+  class="fixed inset-0 z-[100] grid place-items-center bg-black/40 p-4"
+  role="dialog"
+  aria-modal="true"
+  (keydown.escape)="closeModal()"
+>
+  <!-- Contenedor del modal -->
+  <div
+    class="w-full max-w-3xl rounded-2xl bg-white p-5 shadow-xl"
+    (click)="$event.stopPropagation()"
+  >
+    <!-- Header -->
+    <div class="flex items-center justify-between">
+      <h3 class="text-lg font-semibold">
+        {{ isEdit() ? "Editar curso" : "Nuevo curso" }}
+      </h3>
+      <button
+        type="button"
+        class="rounded-lg p-2 hover:bg-slate-100"
+        (click)="closeModal()"
+        aria-label="Cerrar modal"
+      >
+        ✕
+      </button>
+    </div>
+
+    <!-- Body -->
+    <div class="mt-4 grid gap-5 md:grid-cols-[1fr,320px]">
+      <!-- Columna izquierda: campos -->
+      <div class="space-y-4">
+        <!-- Comunidad -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Comunidad *</label>
+          <select
+            [ngModel]="form().communityId"
+            (ngModelChange)="onFieldChange('communityId', $event)"
+            class="w-full rounded-xl border px-3 py-2 bg-white"
+          >
+            <option [ngValue]="undefined">Selecciona una comunidad…</option>
+            <option *ngFor="let co of communityOptions()" [ngValue]="co._id">
+              {{ co.name }}
+            </option>
+          </select>
+        </div>
+
+        <!-- Título -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Título *</label>
+          <input
+            [ngModel]="form().title"
+            (ngModelChange)="onFieldChange('title', $event)"
+            class="w-full rounded-xl border px-3 py-2"
+            placeholder="Ej. Programación desde cero"
+            autofocus
+          />
+        </div>
+
+        <!-- Slug -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Slug *</label>
+          <input
+            [ngModel]="form().slug"
+            (ngModelChange)="onSlugChange($event)"
+            class="w-full rounded-xl border px-3 py-2"
+            placeholder="programacion-desde-cero"
+          />
+          <p class="mt-1 text-xs text-slate-500">
+            Minúsculas, números y guiones.
+          </p>
+        </div>
+
+        <!-- Categoría -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Categoría</label>
+          <input
+            [ngModel]="form().category"
+            (ngModelChange)="onFieldChange('category', $event)"
+            class="w-full rounded-xl border px-3 py-2"
+            placeholder="Ej. Desarrollo"
+          />
+        </div>
+
+        <!-- Descripción -->
+        <div>
+          <label class="block text-sm font-medium mb-1">Descripción</label>
+          <textarea
+            [ngModel]="form().description"
+            (ngModelChange)="onFieldChange('description', $event)"
+            rows="4"
+            class="w-full rounded-xl border px-3 py-2"
+            placeholder="Breve descripción del curso…"
+          ></textarea>
+        </div>
+
+        <!-- Visibilidad / Estado -->
+        <div class="grid md:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-sm font-medium mb-1">Visibilidad</label>
+            <select
+              [ngModel]="form().visibility"
+              (ngModelChange)="onFieldChange('visibility', $event)"
+              class="w-full rounded-xl border px-3 py-2 bg-white"
+            >
+              <option value="public">Público</option>
+              <option value="private">Privado</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-sm font-medium mb-1">Estado</label>
+            <select
+              [ngModel]="form().status"
+              (ngModelChange)="onFieldChange('status', $event)"
+              class="w-full rounded-xl border px-3 py-2 bg-white"
+            >
+              <option value="draft">Borrador</option>
+              <option value="published">Publicado</option>
+              <option value="archived">Archivado</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Columna derecha: portada -->
+      <div class="space-y-3">
+        <label class="block text-sm font-medium">Portada</label>
+
+        <!-- Dropzone / preview (clic = abrir file) -->
+        <div
+          class="aspect-[4/3] rounded-xl border-2 border-dashed grid place-items-center bg-gray-50 cursor-pointer"
+          (click)="fileInput.click()"
+          (dragover)="$event.preventDefault()"
+          (drop)="onCoverFile($event)"
+        >
+          <ng-container *ngIf="form().coverUrl; else emptyCover">
+            <img
+              [src]="form().coverUrl!"
+              class="w-full h-full object-cover rounded-xl border"
+              alt="Portada del curso"
+            />
+          </ng-container>
+          <ng-template #emptyCover>
+            <div class="text-center text-sm text-gray-500 px-6">
+              Arrastra una imagen o haz clic para seleccionar
+            </div>
+          </ng-template>
+        </div>
+
+        <!-- Único input file oculto -->
+        <input
+          #fileInput
+          type="file"
+          accept="image/*"
+          class="hidden"
+          (change)="onCoverFile($event)"
+        />
+
+        <!-- Botones -->
+        <div class="flex gap-2">
+          <button
+            type="button"
+            class="rounded-lg border px-3 py-2 hover:bg-slate-50"
+            (click)="fileInput.click()"
+          >
+            Subir imagen
+          </button>
+          <button
+            type="button"
+            *ngIf="form().coverUrl"
+            class="rounded-lg border px-3 py-2 hover:bg-slate-50"
+            (click)="onCoverClear()"
+          >
+            Quitar
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <div class="mt-6 flex justify-end gap-3">
+      <button
+        type="button"
+        class="rounded-xl border px-4 py-2.5"
+        (click)="closeModal()"
+      >
+        Cancelar
+      </button>
+      <button
+        type="button"
+        class="rounded-xl bg-slate-900 px-4 py-2.5 text-white hover:bg-black"
+        (click)="submitForm()"
+      >
+        {{ isEdit() ? "Guardar" : "Crear" }}
+      </button>
+    </div>
+  </div>
+</div>

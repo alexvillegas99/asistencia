@@ -1,0 +1,35 @@
+<div class="container mt-5 d-flex justify-content-center">
+    <div class="card shadow-lg p-4 rounded" style="max-width: 500px; width: 100%;">
+      <div class="text-center mb-4">
+        <img src="assets/icons/hombre.png" alt="Usuario" class="rounded-circle shadow" width="100">
+      </div>
+      <h3 class="text-center mb-4 text-primary">
+        <i class="fas fa-user-circle"></i> Perfil del Usuario
+      </h3>
+      <div class="row mb-3">
+        <div class="col-4 fw-bold">
+          <i class="fas fa-user"></i> Nombre:
+        </div>
+        <div class="col-8 text-muted">{{ authService.user.nombre }}</div>
+      </div>
+      <div class="row mb-3">
+        <div class="col-4 fw-bold">
+          <i class="fas fa-envelope"></i> Correo:
+        </div>
+        <div class="col-8 text-muted">{{ authService.user.email }}</div>
+      </div>
+      <div class="row mb-3">
+        <div class="col-4 fw-bold">
+          <i class="fas fa-user-tag"></i> Rol:
+        </div>
+        <div class="col-8">
+          <span class="badge bg-gradient bg-primary text-uppercase">{{ authService.user.rol }}</span>
+        </div>
+      </div>
+      <div class="text-center mt-4">
+       <!--  <button class="btn btn-success btn-lg w-100 shadow-sm" (click)="generarCodigo()">
+          <i class="fas fa-key"></i> Generar Código
+        </button> -->
+      </div>
+    </div>
+  </div>

@@ -1,0 +1,162 @@
+<div class="mx-auto max-w-5xl p-4">
+  <h1 class="text-2xl font-semibold mb-4">Reporte Moodle</h1>
+
+  <!-- BARRA DE BÚSQUEDA -->
+
+  <div class="sticky top-0 z-10 mb-4 rounded-xl bg-white/90 backdrop-blur p-4 shadow flex items-end gap-3">
+    <div class="flex-1">
+      <label class="block text-sm font-medium text-slate-700">Cédula</label>
+      <input
+        [(ngModel)]="cedula"
+        type="text"
+        placeholder="Ej: 1850939834"
+        class="mt-1 w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400"
+      />
+    </div>
+
+    <button
+      (click)="buscar()"
+      class="h-10 rounded-lg bg-indigo-600 px-4 text-white hover:bg-indigo-700 disabled:opacity-60"
+      [disabled]="cargando"
+    >
+      {{ cargando ? 'Consultando…' : 'Consultar' }}
+    </button>
+
+    <button
+      *ngIf="cursos.length"
+      (click)="descargarPdf()"
+      class="h-10 rounded-lg bg-slate-800 px-4 text-white hover:bg-slate-900"
+    >
+      Descargar PDF
+    </button>
+  </div>
+  <div class="rounded-xl border p-3 mb-4 grid gap-3 sm:grid-cols-3" *ngIf="cursos.length">
+  <div class="sm:col-span-1">
+    <label class="block text-xs text-slate-600 mb-1">Buscar actividad</label>
+    <input [(ngModel)]="filtroNombre"
+           type="text"
+           placeholder="Nombre de actividad"
+           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+  </div>
+  <div>
+    <label class="block text-xs text-slate-600 mb-1">Desde</label>
+    <input [(ngModel)]="filtroDesde" type="date"
+           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+  </div>
+  <div>
+    <label class="block text-xs text-slate-600 mb-1">Hasta</label>
+    <input [(ngModel)]="filtroHasta" type="date"
+           class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+  </div>
+</div>
+
+  <p *ngIf="error" class="mb-3 text-sm text-rose-600">{{ error }}</p>
+
+<!-- CONTENIDO DEL REPORTE -->
+<div *ngIf="cursos.length" #reportRef class="space-y-6">
+  <!-- CABECERA DEL REPORTE -->
+  <div class="rounded-xl border p-4">
+    <div class="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <div class="text-xl font-semibold">Resultados para {{ cedula }}</div>
+        <div class="text-sm text-slate-500">{{ cursos.length }} curso{{ cursos.length === 1 ? '' : 's' }}</div>
+        <div class="text-sm text-slate-500">Nombre: {{ asistente?.nombre ?? '-' }}</div>
+        <div class="text-sm text-slate-500">Curso: {{ asistente?.cursoNombre ?? '-' }}</div>
+      </div>
+      <div class="text-sm text-slate-500">Generado: {{ fecha() | date:'short' }}</div>
+    </div>
+  </div>
+
+  <!-- TARJETA DE CADA CURSO -->
+  <div *ngFor="let curso of cursos; trackBy: trackById" class="rounded-xl border p-4 space-y-4">
+    <!-- CABECERA CURSO -->
+    <div class="flex items-center gap-3">
+      <img
+        *ngIf="curso.image"
+        [src]="curso.image"
+        class="h-12 w-12 rounded object-cover border"
+        referrerpolicy="no-referrer"
+        data-html2canvas-ignore="true"
+      />
+      <div class="flex-1">
+        <div class="font-medium">{{ curso.fullname }}</div>
+        <div class="text-xs text-slate-500">{{ curso.shortname }}</div>
+      </div>
+    </div>
+
+    <!-- SUB-CARDS DE SECCIONES -->
+    <div class="space-y-4">
+      <div *ngFor="let seccion of getSecciones(curso)" class="rounded-lg border p-3 space-y-3">
+        <ng-container *ngIf="getSectionStats(curso, seccion) as s">
+          <!-- ENCABEZADO SECCIÓN -->
+          <div class="flex items-center justify-between">
+            <div class="font-medium">Sección {{ seccion }}</div>
+            <div class="text-sm text-slate-500">
+              Total ítems: {{ s.itemsCount }}
+            </div>
+          </div>
+
+          <!-- NOTA PARCIAL (sobre total) -->
+          <div class="text-xs text-slate-600">
+            <div class="mb-1">
+              <strong>Nota parcial (sobre total):</strong>
+              <ng-container *ngIf="s.percentSobreTotal !== null; else sinTotal">
+                {{ s.score }} / {{ s.maxTotal }} ({{ s.percentSobreTotal }}%)
+                <span class="ml-2 text-[11px] text-slate-400" *ngIf="!s.hasExplicitTotal">• calculado</span>
+              </ng-container>
+              <ng-template #sinTotal>—</ng-template>
+            </div>
+            <div class="mb-1" *ngIf="s.percentSobreCalificados !== null">
+              <strong>Avance (solo calificados):</strong>
+              {{ s.score }} / {{ s.maxCalificado }} ({{ s.percentSobreCalificados }}%)
+            </div>
+            <div>
+              Calificados: {{ s.gradedCount }}
+              <span class="mx-2">•</span>
+              Pendientes: {{ s.pendingCount }}
+            </div>
+          </div>
+
+          <!-- BARRA PRINCIPAL: % SOBRE TOTAL -->
+          <div class="h-2 w-full rounded-full bg-slate-100">
+            <div class="h-2 rounded-full bg-emerald-500" [style.width.%]="s.percentSobreTotal || 0"></div>
+          </div>
+
+          <!-- TABLA DE ÍTEMS DE ESTA SECCIÓN -->
+          <div class="overflow-hidden rounded-lg border">
+            <table class="min-w-full text-sm">
+              <thead class="bg-slate-50">
+                <tr>
+                  <th class="p-2 text-left">Actividad</th>
+                  <th class="p-2 text-right">Nota</th>
+                  <th class="p-2 text-right">Máx</th>
+                  <th class="p-2 text-right">Fecha</th>
+                   <th class="p-2 text-left">Comentario</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let it of getSectionItems(curso, seccion)" class="border-t">
+                  <td class="p-2">{{ it.itemName || '—' }}</td>
+                  <td class="p-2 text-right">{{ it.graderaw ?? '—' }}</td>
+                  <td class="p-2 text-right">{{ it.max }}</td>
+                  <td class="p-2 text-right">{{ it.gradedategraded || '—' }}</td>
+                  <td class="p-2">
+      <div
+        class="text-[13px] leading-5 text-slate-700 [&>p]:mb-1 [&>p:last-child]:mb-0"
+        [innerHTML]="formatComentario(it.comentario)">
+      </div>
+    </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </div>
+    </div>
+  </div>
+
+  <!-- FOOTER -->
+  <div class="pb-8 text-center text-xs text-slate-400">Reporte generado por BackOffice</div>
+</div>
+
+</div>

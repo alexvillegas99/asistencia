@@ -1,0 +1,449 @@
+<div class="mt-6 rounded-2xl border border-indigo-200 bg-white overflow-hidden">
+  <!-- Header -->
+<div class="border-b bg-indigo-50/40 px-4 py-3 flex items-center justify-between">
+  <div class="text-sm font-semibold text-indigo-900 flex items-center gap-2">
+    <span class="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-100 text-indigo-700 text-xs">ADM</span>
+    Administrar cuestionario
+  </div>
+
+  <div class="flex items-center gap-3">
+    <button
+      type="button"
+      class="rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-100"
+      (click)="goBack()"
+      title="Volver a la lista de lecciones"
+    >
+      ← Volver
+    </button>
+
+    <div class="text-xs text-slate-500" *ngIf="quiz()">
+      ID: {{ quiz()?._id }}
+    </div>
+  </div>
+</div>
+
+
+  <!-- Error -->
+  <div *ngIf="state() === 'error'" class="p-4 text-sm text-rose-700">
+    {{ errorMsg() }}
+  </div>
+
+  <!-- Crear quiz si no existe -->
+  <div *ngIf="state() === 'no_quiz'" class="p-5">
+    <div class="text-sm text-slate-700 mb-2">
+      No hay quiz para esta lección.
+    </div>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+      <div>
+        <label class="block text-xs text-slate-600 mb-1">Título</label>
+        <input
+          class="w-full rounded border px-2 py-1 text-sm"
+          [ngModel]="meta().title"
+          (ngModelChange)="updateMeta('title', $event)"
+        />
+      </div>
+
+      <div class="grid grid-cols-3 gap-2">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1"
+            >Aprobación (%)</label
+          >
+          <input
+            type="number"
+            min="0"
+            max="100"
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="meta().passMark"
+            (ngModelChange)="updateMeta('passMark', toNumber($event))"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-600 mb-1"
+            >Intentos (0=∞)</label
+          >
+          <input
+            type="number"
+            min="0"
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="meta().maxAttempts"
+            (ngModelChange)="updateMeta('maxAttempts', toNumber($event))"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Estado</label>
+          <select
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="meta().status"
+            (ngModelChange)="updateMeta('status', $event)"
+          >
+            <option value="draft">draft</option>
+            <option value="published">published</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <button
+      type="button"
+      class="mt-3 rounded-lg bg-sky-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-sky-700"
+      (click)="createQuiz()"
+    >
+      Crear quiz
+    </button>
+  </div>
+
+  <!-- Editor -->
+  <div *ngIf="state() === 'ready'" class="p-5 space-y-6">
+    <!-- Configuración general -->
+    <div class="rounded-xl border p-4">
+      <div class="text-sm font-semibold text-slate-800 mb-2">Configuración</div>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Título</label>
+          <input
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="meta().title"
+            (ngModelChange)="updateMeta('title', $event)"
+          />
+        </div>
+
+        <div class="grid grid-cols-3 gap-2">
+          <div>
+            <label class="block text-xs text-slate-600 mb-1"
+              >Aprobación (%)</label
+            >
+            <input
+              type="number"
+              min="0"
+              max="100"
+              class="w-full rounded border px-2 py-1 text-sm"
+              [ngModel]="meta().passMark"
+              (ngModelChange)="updateMeta('passMark', toNumber($event))"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-600 mb-1"
+              >Intentos (0=∞)</label
+            >
+            <input
+              type="number"
+              min="0"
+              class="w-full rounded border px-2 py-1 text-sm"
+              [ngModel]="meta().maxAttempts"
+              (ngModelChange)="updateMeta('maxAttempts', toNumber($event))"
+            />
+          </div>
+
+          <div>
+            <label class="block text-xs text-slate-600 mb-1">Estado</label>
+            <select
+              class="w-full rounded border px-2 py-1 text-sm"
+              [ngModel]="meta().status"
+              (ngModelChange)="updateMeta('status', $event)"
+            >
+              <option value="draft">draft</option>
+              <option value="published">published</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="mt-3 flex justify-end">
+        <button
+          type="button"
+          class="rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          (click)="saveMeta()"
+        >
+          Guardar configuración
+        </button>
+      </div>
+    </div>
+
+    <!-- Agregar / Editar pregunta -->
+    <div class="rounded-xl border p-4">
+      <div class="text-sm font-semibold text-slate-800 mb-2">
+        {{ editingId ? "Editar pregunta" : "Agregar pregunta" }}
+      </div>
+
+      <textarea
+        rows="2"
+        class="w-full rounded border px-2 py-2 text-sm mb-2"
+        [ngModel]="qText()"
+        (ngModelChange)="qText.set($event)"
+        placeholder="Enunciado de la pregunta"
+      ></textarea>
+
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-2">
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Tipo</label>
+          <select
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="qType()"
+            (ngModelChange)="setType($event)"
+          >
+            <option value="single">single</option>
+            <option value="multiple">multiple</option>
+            <option value="boolean">boolean</option>
+            <option value="shorttext">shorttext</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Puntos</label>
+          <input
+            type="number"
+            min="1"
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="qPoints()"
+            (ngModelChange)="qPoints.set(toNumber($event))"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Categoría</label>
+          <input
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="qCategory()"
+            (ngModelChange)="qCategory.set($event)"
+          />
+        </div>
+
+        <div>
+          <label class="block text-xs text-slate-600 mb-1">Render</label>
+          <select
+            class="w-full rounded border px-2 py-1 text-sm"
+            [ngModel]="qRender"
+            (ngModelChange)="qRender = $event"
+          >
+            <option value="plain">plain</option>
+            <option value="markdown+latex">markdown+latex</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Opciones -->
+      <div *ngIf="qType() !== 'shorttext'" class="mt-3">
+        <div class="text-xs font-medium text-slate-700 mb-1">Opciones</div>
+        <div class="space-y-2">
+          <div
+            *ngFor="let opt of qOptions(); let i = index; trackBy: trackByIndex"
+            class="flex items-center gap-2"
+          >
+            <input
+              *ngIf="qType() === 'multiple'; else singleOrBool"
+              type="checkbox"
+              [checked]="qCorrect().has(i)"
+              (change)="toggleCorrect(i, getChecked($event), 'multiple')"
+            />
+            <ng-template #singleOrBool>
+              <input
+                type="radio"
+                name="singleCorrect"
+                [checked]="qCorrect().has(i)"
+                (change)="toggleCorrect(i, getChecked($event), 'single')"
+              />
+            </ng-template>
+
+            <input
+              class="flex-1 rounded border px-2 py-1 text-sm"
+              [ngModel]="opt"
+              (ngModelChange)="onEditOption(i, $event)"
+              placeholder="Opción"
+            />
+            <button
+              type="button"
+              class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+              (click)="removeOption(i)"
+            >
+              Quitar
+            </button>
+          </div>
+        </div>
+
+        <div class="mt-2" *ngIf="qType() !== 'boolean'">
+          <button
+            type="button"
+            class="rounded bg-slate-100 px-3 py-1 text-xs font-medium hover:bg-slate-200"
+            (click)="addOption()"
+          >
+            + Opción
+          </button>
+        </div>
+      </div>
+
+      <!-- Respuestas aceptables -->
+      <div *ngIf="qType() === 'shorttext'" class="mt-3">
+        <div class="text-xs font-medium text-slate-700 mb-1">
+          Respuestas aceptables
+        </div>
+        <div class="space-y-2">
+          <div
+            *ngFor="
+              let ans of qAcceptable();
+              let i = index;
+              trackBy: trackByIndex
+            "
+            class="flex items-center gap-2"
+          >
+            <input
+              class="flex-1 rounded border px-2 py-1 text-sm"
+              [ngModel]="ans"
+              (ngModelChange)="onEditAcceptable(i, $event)"
+              placeholder="Respuesta"
+            />
+            <button
+              type="button"
+              class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+              (click)="removeAcceptable(i)"
+            >
+              Quitar
+            </button>
+          </div>
+        </div>
+        <button
+          type="button"
+          class="mt-2 rounded bg-slate-100 px-3 py-1 text-xs font-medium hover:bg-slate-200"
+          (click)="addAcceptable()"
+        >
+          + Respuesta
+        </button>
+      </div>
+
+      <!-- Botones -->
+      <div class="mt-4 flex justify-end gap-2">
+        <button
+          *ngIf="!editingId"
+          class="rounded bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-emerald-700"
+          (click)="addQuestion()"
+        >
+          Agregar pregunta
+        </button>
+
+        <button
+          *ngIf="editingId"
+          class="rounded bg-blue-600 px-3 py-1.5 text-sm font-semibold text-white hover:bg-blue-700"
+          (click)="saveEditedQuestion()"
+        >
+          Guardar cambios
+        </button>
+      </div>
+    </div>
+
+    <!-- Lista de preguntas -->
+    <div class="rounded-xl border p-4">
+      <div class="text-sm font-semibold text-slate-800 mb-2">
+        Preguntas ({{ questions().length }})
+      </div>
+
+      <div
+        *ngIf="questions().length === 0"
+        class="rounded bg-slate-50 border px-3 py-2 text-xs text-slate-600"
+      >
+        Aún no hay preguntas.
+      </div>
+
+      <div class="space-y-2" *ngIf="questions().length > 0">
+        <div
+          *ngFor="let q of questions(); let i = index"
+          class="rounded-xl border px-3 py-2"
+        >
+          <div class="flex items-start gap-3 justify-between">
+            <div class="flex-1">
+              <div class="text-[15px] font-medium text-slate-800">
+                <ng-container
+                  *ngIf="q.renderMode === 'markdown+latex'; else normalText"
+                >
+                  <!-- Renderiza ecuación -->
+                  <div [appMathjax]="q.text"></div>
+                </ng-container>
+
+                <ng-template #normalText>
+                  {{ q.text }}
+                </ng-template>
+              </div>
+              <div class="text-xs text-slate-500 mt-0.5">
+                Tipo: <b>{{ q.type }}</b> • Puntos: <b>{{ q.points }}</b>
+                <span *ngIf="q.category"> • {{ q.category }}</span>
+              </div>
+
+              <!-- opciones -->
+              <div
+                class="mt-2 text-xs text-slate-600"
+                *ngIf="q.type !== 'shorttext'"
+              >
+                <div class="font-medium mb-1">Opciones:</div>
+                <ul
+                  class="list-disc ml-5 space-y-0.5"
+                  *ngIf="q.type !== 'shorttext'"
+                >
+                  <li *ngFor="let opt of q.options; let oi = index">
+                    <ng-container
+                      *ngIf="q.renderMode === 'markdown+latex'; else plainOpt"
+                    >
+                      <!-- ✅ Render LaTeX para opciones -->
+                      <span
+                        [appMathjax]="opt"
+                        [class.text-emerald-700]="
+                          q.correctIndexes?.includes(oi)
+                        "
+                        [class.font-semibold]="q.correctIndexes?.includes(oi)"
+                      >
+                      </span>
+                    </ng-container>
+
+                    <ng-template #plainOpt>
+                      <span
+                        [class.text-emerald-700]="
+                          q.correctIndexes?.includes(oi)
+                        "
+                        [class.font-semibold]="q.correctIndexes?.includes(oi)"
+                      >
+                        {{ opt }}
+                      </span>
+                    </ng-template>
+                  </li>
+                </ul>
+              </div>
+
+              <!-- respuestas shorttext -->
+              <div
+                class="mt-2 text-xs text-slate-600"
+                *ngIf="q.type === 'shorttext'"
+              >
+                <div class="font-medium mb-1">Respuestas aceptables:</div>
+                <div>
+                  {{
+                    q.acceptableAnswers?.length
+                      ? q.acceptableAnswers.join(", ")
+                      : "—"
+                  }}
+                </div>
+              </div>
+            </div>
+
+            <!-- acciones -->
+            <div class="shrink-0 flex items-center gap-2">
+              <button
+                type="button"
+                class="rounded border border-blue-200 px-2 py-1 text-xs text-blue-700 hover:bg-blue-50"
+                (click)="editQuestion(q)"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                class="rounded border border-rose-200 px-2 py-1 text-xs text-rose-700 hover:bg-rose-50"
+                (click)="deleteQuestion(q)"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

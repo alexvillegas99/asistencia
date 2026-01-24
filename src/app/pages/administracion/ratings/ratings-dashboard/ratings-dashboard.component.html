@@ -1,0 +1,80 @@
+<div class="space-y-6">
+
+  <!-- KPIs -->
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <div class="bg-white border rounded p-4 text-center">
+      <p class="text-xs text-gray-500">Total</p>
+      <p class="text-2xl font-semibold">{{ total }}</p>
+    </div>
+
+    <div class="bg-white border rounded p-4 text-center">
+      <p class="text-xs text-gray-500">Promedio</p>
+      <p class="text-2xl font-semibold">
+        {{ promedio | number:'1.1-1' }}
+      </p>
+    </div>
+
+    <div class="bg-white border rounded p-4 text-center">
+      <p class="text-xs text-gray-500">Altas (≥ 4)</p>
+      <p class="text-2xl font-semibold text-green-600">
+        {{ altas }}
+      </p>
+    </div>
+  </div>
+
+  <!-- Gráfica -->
+  <div class="bg-white border rounded p-4">
+    <h2 class="text-sm font-semibold mb-3">
+      Promedio diario de calificaciones
+    </h2>
+
+    <apx-chart
+      [series]="series"
+      [chart]="chart"
+      [xaxis]="xaxis"
+      [stroke]="stroke"
+      [dataLabels]="dataLabels"
+    ></apx-chart>
+  </div>
+
+  <!-- Listado -->
+  <div class="bg-white border rounded p-4">
+    <h2 class="text-sm font-semibold mb-3">
+      Calificaciones registradas
+    </h2>
+
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm border">
+        <thead class="bg-gray-100">
+          <tr>
+            <th class="p-2 border text-left">Usuario</th>
+            <th class="p-2 border text-center">Calificación</th>
+            <th class="p-2 border text-left">Observación</th>
+            <th class="p-2 border text-left">Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of ratings" class="hover:bg-gray-50">
+            <td class="p-2 border">{{ r.usuario }}</td>
+            <td class="p-2 border text-center font-semibold">
+              {{ r.calificacion }}
+            </td>
+            <td class="p-2 border">
+              {{ r.observacion || '-' }}
+            </td>
+            <td class="p-2 border">
+              {{ r.createdAt | date:'short' }}
+            </td>
+          </tr>
+
+          <tr *ngIf="!ratings.length">
+            <td colspan="4" class="p-4 text-center text-gray-500">
+              No existen calificaciones registradas.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+</div>

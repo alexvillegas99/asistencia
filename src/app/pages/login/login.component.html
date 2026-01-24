@@ -1,0 +1,84 @@
+<div class="page">
+  <div class="card">
+    <div class="card-body">
+      <form #loginForm="ngForm" (ngSubmit)="onSubmit(loginForm)" novalidate>
+        <div class="header">
+          <img class="logo" src="assets/menu/seguridad.png" alt="NIC - Seguridad" />
+          <h1>Control de registro NIC</h1>
+          <p class="subtitle">Ingresa tus datos para continuar</p>
+        </div>
+
+        <div class="alert" *ngIf="serverError">
+          {{ serverError }}
+        </div>
+
+        <div class="grid">
+          <!-- Email -->
+          <div class="field">
+            <label for="email">Email</label>
+            <input
+              id="email"
+              name="email"
+              type="email"
+              placeholder="tu@correo.com"
+              [(ngModel)]="email"
+              #emailRef="ngModel"
+              required
+              email
+              autocomplete="email"
+              [class.invalid]="emailRef.invalid && emailRef.touched"
+              [attr.aria-invalid]="emailRef.invalid && emailRef.touched"
+              [attr.aria-describedby]="emailRef.invalid && emailRef.touched ? 'emailHelp' : null"
+            />
+            <div id="emailHelp" class="error" *ngIf="emailRef.invalid && emailRef.touched">
+              <span *ngIf="emailRef.errors?.['required']">El email es obligatorio.</span>
+              <span *ngIf="emailRef.errors?.['email']">Formato de email no válido.</span>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="field">
+            <label for="password">Contraseña</label>
+            <div class="password-wrapper">
+              <input
+                id="password"
+                name="password"
+                [type]="showPassword ? 'text' : 'password'"
+                placeholder="Tu contraseña"
+                [(ngModel)]="password"
+                #passRef="ngModel"
+                required
+                minlength="6"
+                autocomplete="current-password"
+                [class.invalid]="passRef.invalid && passRef.touched"
+                [attr.aria-invalid]="passRef.invalid && passRef.touched"
+                [attr.aria-describedby]="passRef.invalid && passRef.touched ? 'passHelp' : null"
+              />
+              <button type="button" class="toggle" (click)="togglePassword()" [attr.aria-label]="showPassword ? 'Ocultar contraseña' : 'Mostrar contraseña'">
+                {{ showPassword ? 'Ocultar' : 'Mostrar' }}
+              </button>
+            </div>
+            <div id="passHelp" class="error" *ngIf="passRef.invalid && passRef.touched">
+              <span *ngIf="passRef.errors?.['required']">La contraseña es obligatoria.</span>
+              <span *ngIf="passRef.errors?.['minlength']">Mínimo 6 caracteres.</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Opciones (sin enlaces extra) -->
+        <div class="options">
+          <label class="remember">
+            <input type="checkbox" [(ngModel)]="rememberEmail" name="rememberEmail" />
+            Recordar mi email
+          </label>
+        </div>
+
+        <!-- Botón principal -->
+        <button class="btn primary" type="submit" [disabled]="loading || loginForm.invalid">
+          <span *ngIf="!loading">Iniciar sesión</span>
+          <span *ngIf="loading" class="loader" aria-hidden="true"></span>
+        </button>
+      </form>
+    </div>
+  </div>
+</div>

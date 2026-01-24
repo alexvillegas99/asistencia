@@ -1,0 +1,781 @@
+<div class="p-4 md:p-6 lg:p-8">
+  <!-- Toolbar -->
+  <div
+    class="mb-4 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"
+  >
+    <div class="flex items-center gap-2">
+      <button
+        type="button"
+        (click)="backToSections()"
+        class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50"
+      >
+        ← Secciones
+      </button>
+      <h1 class="text-xl font-semibold text-slate-800">Lecciones</h1>
+    </div>
+
+    <div class="flex flex-wrap items-center gap-2">
+      <!-- Search -->
+      <div class="relative">
+        <input
+          [(ngModel)]="q"
+          class="w-56 rounded-lg border border-slate-300 bg-white/70 pl-9 pr-3 py-2 text-sm focus:border-slate-400"
+          type="text"
+          placeholder="Buscar lección…"
+          aria-label="Buscar lección"
+        />
+        <svg
+          class="pointer-events-none absolute left-2.5 top-2.5 h-4 w-4 text-slate-400"
+          viewBox="0 0 20 20"
+          fill="currentColor"
+        >
+          <path
+            fill-rule="evenodd"
+            d="M12.9 14.32a8 8 0 111.414-1.414l3.387 3.387a1 1 0 01-1.414 1.414l-3.387-3.387zM14 8a6 6 0 11-12 0 6 6 0 0112 0z"
+            clip-rule="evenodd"
+          />
+        </svg>
+      </div>
+
+      <!-- Filtro estado -->
+      <select
+        [(ngModel)]="status"
+        (change)="reload()"
+        class="rounded-lg border border-slate-300 bg-white/70 px-3 py-2 text-sm focus:border-slate-400"
+        aria-label="Filtrar por estado"
+      >
+        <option value="">Todos</option>
+        <option value="published">Publicado</option>
+        <option value="draft">Borrador</option>
+        <option value="archived">Archivado</option>
+      </select>
+
+      <button
+        type="button"
+        (click)="openCreate()"
+        class="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+      >
+        + Nueva lección
+      </button>
+
+      <button
+        type="button"
+        (click)="saveOrder()"
+        [disabled]="!dirtyOrder() || savingOrder()"
+        [attr.aria-busy]="savingOrder()"
+        [title]="dirtyOrder() ? 'Guardar nuevo orden' : 'Sin cambios'"
+        class="rounded-lg bg-emerald-600 px-3 py-2 text-sm font-semibold text-white hover:bg-emerald-700 disabled:opacity-50"
+      >
+        {{ savingOrder() ? 'Guardando…' : 'Guardar orden' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Loading -->
+  <div
+    *ngIf="loading()"
+    class="rounded-lg border border-slate-200 bg-white p-6 text-slate-600"
+  >
+    <div class="flex items-center gap-3">
+      <div
+        class="h-4 w-4 animate-spin rounded-full border-2 border-slate-300 border-t-transparent"
+      ></div>
+      Cargando lecciones…
+    </div>
+  </div>
+
+  <!-- Empty -->
+  <div
+    *ngIf="!loading() && filtered().length === 0"
+    class="rounded-lg border border-dashed border-slate-300 bg-white p-8 text-center text-slate-500"
+  >
+    <div class="mb-2 text-lg font-medium">No hay lecciones en esta sección</div>
+    <div class="mb-4">Crea la primera con el botón “Nueva lección”.</div>
+    <button
+      type="button"
+      (click)="openCreate()"
+      class="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+    >
+      + Nueva lección
+    </button>
+  </div>
+
+  <!-- List -->
+  <div
+    *ngIf="!loading() && filtered().length > 0"
+    cdkDropList
+    (cdkDropListDropped)="drop($event)"
+    class="space-y-2"
+  >
+    <div
+      *ngFor="let l of filtered(); let i = index; trackBy: trackById"
+      cdkDrag
+      class="rounded-2xl border border-slate-200 bg-white transition-[box-shadow,transform] hover:shadow-md"
+    >
+      <!-- Row -->
+      <div class="flex items-center justify-between p-3">
+        <div class="flex items-center gap-3">
+          <div
+            class="cursor-grab select-none text-slate-300"
+            cdkDragHandle
+            title="Arrastrar para reordenar"
+          >
+            ⋮⋮
+          </div>
+          <div>
+            <div
+              class="flex flex-wrap items-center gap-2 font-medium text-slate-800"
+            >
+              <span class="text-slate-400">{{ i + 1 }}.</span>
+              <span class="line-clamp-1">{{ l.title }}</span>
+
+              <!-- Badges estado -->
+              <span
+                *ngIf="l.isPreview"
+                class="rounded bg-amber-100 px-2 py-0.5 text-xs text-amber-700"
+                >Preview</span
+              >
+              <span
+                *ngIf="l.status === 'draft'"
+                class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                >Borrador</span
+              >
+              <span
+                *ngIf="l.status === 'archived'"
+                class="rounded bg-rose-50 px-2 py-0.5 text-xs text-rose-700"
+                >Archivado</span
+              >
+              <span
+                *ngIf="l.status === 'published'"
+                class="rounded bg-emerald-50 px-2 py-0.5 text-xs text-emerald-700"
+                >Publicado</span
+              >
+
+              <!-- Badges video/adjuntos -->
+              <span
+                *ngIf="l.videoMediaId?.hlsUrl"
+                class="rounded bg-indigo-50 px-2 py-0.5 text-xs text-indigo-700"
+                title="HLS"
+              >
+                HLS
+              </span>
+              <span
+                *ngIf="l.videoMediaId?.url && !l.videoMediaId?.hlsUrl"
+                class="rounded bg-sky-50 px-2 py-0.5 text-xs text-sky-700"
+                title="MP4"
+              >
+                MP4
+              </span>
+              <span
+                *ngIf="(l.attachments?.length || 0) > 0"
+                class="rounded bg-slate-100 px-2 py-0.5 text-xs text-slate-700"
+                title="Adjuntos"
+              >
+                {{ l.attachments.length }} adj.
+              </span>
+            </div>
+            <!--  <div class="text-sm text-slate-500">
+              {{ (l.durationSec || 0) }}s • {{ (l.content || '').slice(0, 120) || '—' }}
+            </div> -->
+          </div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button
+            type="button"
+            (click)="agregarQuiz(l)"
+            class="rounded-lg border px-3 py-1.5 text-sm hover:bg-slate-50"
+            [attr.aria-expanded]="isExpanded(l)"
+          >
+            Agregar QUIZ
+          </button>
+
+          <button
+            type="button"
+            (click)="toggleExpand(l)"
+            class="rounded-lg border px-3 py-1.5 text-sm hover:bg-slate-50"
+            [attr.aria-expanded]="isExpanded(l)"
+          >
+            {{ isExpanded(l) ? 'Ocultar' : 'Ver' }}
+          </button>
+
+          <!-- Acciones -->
+          <div class="relative">
+            <button
+              type="button"
+              (click)="toggleAction(l)"
+              class="rounded-lg border px-3 py-1.5 text-sm hover:bg-slate-50"
+              aria-haspopup="menu"
+              [attr.aria-expanded]="openActionId() === l._id"
+            >
+              Acciones ▾
+            </button>
+            <div
+              *ngIf="openActionId() === l._id"
+              role="menu"
+              class="absolute right-0 mt-2 w-44 overflow-hidden rounded-xl border bg-white shadow-lg z-10"
+            >
+              <button
+                type="button"
+                (click)="openEdit(l)"
+                class="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+              >
+                Editar
+              </button>
+              <button
+                type="button"
+                (click)="duplicate(l)"
+                class="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+              >
+                Duplicar
+              </button>
+              <button
+                type="button"
+                (click)="togglePreview(l)"
+                class="block w-full px-3 py-2 text-left text-sm hover:bg-slate-50"
+              >
+                {{ l.isPreview ? 'Quitar preview' : 'Marcar como preview' }}
+              </button>
+              <button
+                type="button"
+                (click)="confirmRemove(l)"
+                class="block w-full px-3 py-2 text-left text-sm text-rose-600 hover:bg-rose-50"
+              >
+                Eliminar
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Expand (solo si está expandido) -->
+      <div *ngIf="isExpanded(l)" class="mb-3" style="padding: 1.5rem">
+        <div *ngIf="lessonVideoUrl(l) || hlsUrl(l)">
+          <video
+            #player
+            [attr.src]="!hlsUrl(l) ? (lessonVideoUrl(l) | safeUrl) : null"
+            controls
+            controlsList="nodownload"
+            class="h-64 w-full rounded-xl border bg-black"
+            preload="metadata"
+            (loadedmetadata)="onLoadedMeta(player)"
+            (timeupdate)="onTimeUpdate(player, l)"
+            (seeking)="onSeeking(player)"
+            (ended)="onEnded(l)"
+          ></video>
+
+          <!-- Inicializa HLS solo si hay manifest y está expandido -->
+          <ng-container *ngIf="isExpanded(l) && hlsUrl(l)"
+            >{{ setupHls(player, l) }}</ng-container
+          >
+          <div
+            class="mt-2 flex flex-wrap items-center gap-2 text-xs text-slate-600"
+          >
+            <div>
+              Visto: {{ watchedPct() }}% ({{ progressSec() | number:'1.0-0' }}s
+              / {{ durationSec() | number:'1.0-0' }}s)
+            </div>
+            <span
+              *ngIf="isCompleted()"
+              class="rounded bg-emerald-100 px-2 py-0.5 text-emerald-700"
+              >Completado</span
+            >
+            <div class="ml-auto flex items-center gap-2">
+              <label class="text-slate-500">Velocidad</label>
+              <select
+                class="rounded border px-2 py-1 text-xs"
+                (change)="changePlaybackRate(player, $event)"
+              >
+                <option>0.75</option>
+                <option selected>1</option>
+                <option>1.25</option>
+                <option>1.5</option>
+                <option>1.75</option>
+                <option>2</option>
+              </select>
+            </div>
+          </div>
+
+          <div
+            class="mt-4 lesson-content prose max-w-none"
+            [innerHTML]="l.content | safeHtml"
+          ></div>
+        </div>
+        <button
+          type="button"
+          class="mt-2 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-semibold text-white disabled:opacity-50"
+          [disabled]="!thresholdReached()"
+          (click)="markCompleted(l)"
+          *ngIf="lessonVideoUrl(l) || hlsUrl(l)"
+        >
+          Marcar como completada
+        </button>
+
+        <!-- Adjuntos de la lección (cuando está expandida) -->
+        <div *ngIf="(l.attachments?.length || 0) > 0" class="mt-4">
+          <div class="mb-2 text-sm font-medium text-slate-700">Adjuntos</div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2">
+            <div
+              *ngFor="let a of l.attachments"
+              class="flex items-center justify-between rounded-xl border px-3 py-2"
+            >
+              <div class="flex items-center gap-3 min-w-0">
+                <div class="text-lg shrink-0" title="{{ fileLabel(a) }}">
+                  {{ fileIcon(a) }}
+                </div>
+
+                <ng-container *ngIf="isImage(a); else fileRow2">
+                  <button
+                    type="button"
+                    (click)="openPreview(a)"
+                    class="flex items-center gap-3 min-w-0 text-left"
+                  >
+                    <img
+                      [src]="a.url"
+                      class="h-10 w-14 rounded object-cover border shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <div
+                        class="text-sm font-medium text-slate-800 truncate"
+                        title="{{ displayName(a) }}"
+                      >
+                        {{ displayName(a) }}
+                      </div>
+                      <div class="text-xs text-slate-500">
+                        {{ fileLabel(a) }} • {{ niceSize(a.size) }}
+                      </div>
+                    </div>
+                  </button>
+                </ng-container>
+
+                <ng-template #fileRow2>
+                  <div class="min-w-0">
+                    <button
+                      type="button"
+                      (click)="openPreview(a)"
+                      class="text-sm font-medium text-slate-800 hover:underline truncate block"
+                      title="{{ displayName(a) }}"
+                    >
+                      {{ displayName(a) }}
+                    </button>
+                    <div class="text-xs text-slate-500 truncate">
+                      {{ fileLabel(a) }} • {{ a.mimeType || '—' }} • {{
+                      niceSize(a.size) }}
+                    </div>
+                  </div>
+                </ng-template>
+              </div>
+
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  (click)="openPreview(a)"
+                  class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+                >
+                  Ver
+                </button>
+                <a
+                  [href]="a.url"
+                  download
+                  class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+                  >Descargar</a
+                >
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Drag preview -->
+      <ng-template cdkDragPreview>
+        <div class="rounded-xl border bg-white px-3 py-2 shadow">
+          Arrastrando: {{ l.title }}
+        </div>
+      </ng-template>
+    </div>
+  </div>
+
+  <!-- Modal Crear/Editar -->
+  <div
+    *ngIf="showModal()"
+    class="fixed inset-0 z-50 flex items-start justify-center overflow-y-auto bg-black/40"
+  >
+    <div
+      class="w-full max-w-2xl rounded-2xl bg-white p-5 shadow-xl"
+      role="dialog"
+      aria-modal="true"
+    >
+      <div class="mb-3 flex items-center justify-between">
+        <div class="text-lg font-semibold text-slate-800">
+          {{ isEditing() ? 'Editar lección' : 'Nueva lección' }}
+        </div>
+        <button
+          type="button"
+          (click)="closeModal()"
+          class="rounded-lg p-1 hover:bg-slate-50"
+          aria-label="Cerrar"
+        >
+          ✕
+        </button>
+      </div>
+
+      <form (ngSubmit)="saveForm()" class="space-y-4">
+        <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700"
+              >Título</label
+            >
+            <input
+              [(ngModel)]="form().title"
+              name="title"
+              required
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-400"
+            />
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700"
+              >Estado</label
+            >
+            <select
+              [(ngModel)]="form().status"
+              name="status"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-400"
+            >
+              <option value="draft">Borrador</option>
+              <option value="published">Publicado</option>
+              <option value="archived">Archivado</option>
+            </select>
+          </div>
+
+          <div>
+            <label class="mb-1 block text-sm font-medium text-slate-700"
+              >Duración (segundos)</label
+            >
+            <input
+              type="number"
+              min="0"
+              [(ngModel)]="form().durationSec"
+              name="durationSec"
+              class="w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm focus:border-slate-400"
+            />
+          </div>
+
+          <div class="flex items-center gap-2">
+            <input
+              id="isPreview"
+              type="checkbox"
+              [(ngModel)]="form().isPreview"
+              name="isPreview"
+            />
+            <label for="isPreview" class="text-sm text-slate-700"
+              >Habilitar vista previa</label
+            >
+          </div>
+        </div>
+
+        <label class="mb-1 block text-sm font-medium text-slate-700"
+          >Contenido (HTML)</label
+        >
+        <ckeditor
+          [editor]="Editor"
+          [(ngModel)]="form().content"
+          name="content"
+          [config]="ckConfig"
+          class="block w-full rounded-lg border border-slate-300 bg-white"
+        ></ckeditor>
+
+        <!-- Video opcional -->
+        <div>
+          <label class="mb-1 block text-sm font-medium text-slate-700"
+            >Video (opcional)</label
+          >
+          <input
+            type="file"
+            accept="video/*"
+            (change)="onPickVideo($event)"
+            class="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+          />
+
+          <div class="mt-2 text-xs text-slate-500" *ngIf="videoFile()">
+            {{ videoFile()?.name }} — {{ (videoFile()?.size || 0) / (1024*1024)
+            | number:'1.0-1' }} MB
+          </div>
+
+          <div *ngIf="videoUploading()" class="mt-2">
+            <div class="h-2 w-full rounded bg-slate-200">
+              <div
+                class="h-2 rounded bg-sky-600 transition-all"
+                [style.width.%]="videoProgress()"
+              ></div>
+            </div>
+            <div class="mt-1 text-xs text-slate-500">
+              {{ videoProgress() }}%
+            </div>
+          </div>
+
+          <div
+            *ngIf="!videoFile() && (videoMediaId() || videoKey())"
+            class="mt-2 flex items-center gap-2 text-xs text-slate-500"
+          >
+            <span *ngIf="videoKey()">key: {{ videoKey() }}</span>
+            <button
+              type="button"
+              (click)="clearVideo()"
+              class="rounded border border-slate-300 px-2 py-0.5 text-xs hover:bg-slate-50"
+            >
+              Quitar video
+            </button>
+          </div>
+        </div>
+
+        <!-- Adjuntos -->
+        <div class="mt-4">
+          <label class="mb-1 block text-sm font-medium text-slate-700"
+            >Adjuntos (imágenes, PDF, Excel, etc.)</label
+          >
+
+          <input
+            type="file"
+            multiple
+            (change)="onPickDocs($event)"
+            accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.ppt,.pptx,.txt,image/*"
+            class="block w-full text-sm file:mr-4 file:rounded-lg file:border-0 file:bg-slate-100 file:px-3 file:py-2 file:text-sm file:font-semibold file:text-slate-700 hover:file:bg-slate-200"
+          />
+
+          <!-- progreso simple -->
+          <div *ngIf="docsUploading()" class="mt-2 text-xs text-slate-500">
+            Subiendo adjuntos… {{ docsProgress() }}%
+            <div class="mt-1 h-2 w-full rounded bg-slate-200">
+              <div
+                class="h-2 rounded bg-sky-600 transition-all"
+                [style.width.%]="docsProgress()"
+              ></div>
+            </div>
+          </div>
+
+          <!-- lista adjuntos actuales del form -->
+          <div class="mt-3 space-y-2" *ngIf="formAttachments().length">
+            <div
+              *ngFor="let a of formAttachments()"
+              class="flex items-center justify-between rounded-xl border px-3 py-2"
+            >
+              <!-- Izquierda: icono + nombre -->
+              <div class="flex items-center gap-3 min-w-0">
+                <!-- 👈 min-w-0 permite truncado -->
+                <div class="text-lg shrink-0" title="{{ fileLabel(a) }}">
+                  {{ fileIcon(a) }}
+                </div>
+
+                <ng-container *ngIf="isImage(a); else fileRow">
+                  <a
+                    [href]="a.url"
+                    target="_blank"
+                    rel="noopener"
+                    class="flex items-center gap-3 min-w-0"
+                  >
+                    <img
+                      [src]="a.url"
+                      alt=""
+                      class="h-10 w-14 rounded object-cover border shrink-0"
+                    />
+                    <div class="min-w-0">
+                      <div
+                        class="text-sm font-medium text-slate-800 truncate"
+                        title="{{ displayName(a) }}"
+                      >
+                        {{ displayName(a) }}
+                      </div>
+                      <div class="text-xs text-slate-500">
+                        {{ fileLabel(a) }} • {{ niceSize(a.size) }}
+                      </div>
+                    </div>
+                  </a>
+                </ng-container>
+
+                <ng-template #fileRow>
+                  <div class="min-w-0">
+                    <a
+                      [href]="a.url"
+                      target="_blank"
+                      rel="noopener"
+                      class="text-sm font-medium text-sky-600 hover:underline truncate block"
+                      title="{{ displayName(a) }}"
+                    >
+                      {{ displayName(a) }}
+                    </a>
+                    <div class="text-xs text-slate-500 truncate">
+                      {{ fileLabel(a) }} • {{ a.mimeType || '—' }} • {{
+                      niceSize(a.size) }}
+                    </div>
+                  </div>
+                </ng-template>
+              </div>
+
+              <!-- Derecha: acciones -->
+              <div class="flex items-center gap-2 shrink-0">
+                <button
+                  type="button"
+                  (click)="openPreview(a)"
+                  class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+                >
+                  Ver
+                </button>
+                <a
+                  [href]="a.url"
+                  download
+                  class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+                >
+                  Descargar
+                </a>
+                <button
+                  type="button"
+                  (click)="removeFormAttachment(a)"
+                  class="rounded bg-rose-50 px-2 py-1 text-xs font-semibold text-rose-700 hover:bg-rose-100"
+                >
+                  Quitar
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="mt-4 flex justify-end gap-2">
+          <button
+            type="button"
+            (click)="closeModal()"
+            class="rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm hover:bg-slate-50"
+          >
+            Cancelar
+          </button>
+          <button
+            type="submit"
+            class="rounded-lg bg-sky-600 px-3 py-2 text-sm font-semibold text-white hover:bg-sky-700"
+          >
+            {{ isEditing() ? 'Guardar cambios' : 'Crear lección' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmación eliminar -->
+  <div
+    *ngIf="confirming()"
+    class="fixed inset-0 z-50 flex items-center justify-center bg-black/40"
+    (click)="cancelConfirm()"
+  >
+    <div
+      class="w-full max-w-md rounded-2xl bg-white p-5 shadow-xl"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="mb-3 text-lg font-semibold text-slate-800">
+        Eliminar lección
+      </div>
+      <p class="text-sm text-slate-600">
+        ¿Seguro que deseas eliminar <strong>{{ confirmItem()?.title }}</strong>?
+        Esta acción no se puede deshacer.
+      </p>
+      <div class="mt-4 flex justify-end gap-2">
+        <button
+          type="button"
+          class="rounded-lg border px-3 py-2 text-sm hover:bg-slate-50"
+          (click)="cancelConfirm()"
+        >
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="rounded-lg bg-rose-600 px-3 py-2 text-sm font-semibold text-white hover:bg-rose-700"
+          (click)="confirmDelete()"
+        >
+          Eliminar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+<!-- Modal visor -->
+<div
+  *ngIf="previewOpen()"
+  class="fixed inset-0 z-50 flex items-center justify-center bg-black/60"
+  (click)="closePreview()"
+>
+  <div
+    class="w-[95vw] max-w-4xl max-h-[90vh] rounded-2xl bg-white shadow-xl overflow-hidden"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="flex items-center justify-between px-4 py-3 border-b">
+      <div
+        class="text-sm font-medium text-slate-800 truncate"
+        title="{{ displayName(previewItem()) }}"
+      >
+        {{ displayName(previewItem()) }}
+      </div>
+      <div class="flex items-center gap-2">
+        <a
+          *ngIf="previewItem()?.url"
+          [href]="previewItem()?.url"
+          download
+          class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+          >Descargar</a
+        >
+        <button
+          type="button"
+          (click)="closePreview()"
+          class="rounded border px-2 py-1 text-xs hover:bg-slate-50"
+        >
+          Cerrar
+        </button>
+      </div>
+    </div>
+
+    <div class="p-3 max-h-[80vh] overflow-auto">
+      <!-- Imagen -->
+      <img
+        *ngIf="isImage(previewItem())"
+        [src]="previewItem()?.url"
+        class="max-h-[72vh] mx-auto rounded"
+      />
+
+      <!-- Video -->
+      <video
+        *ngIf="fileKind(previewItem()) === 'video'"
+        [src]="previewItem()?.url"
+        controls
+        class="w-full max-h-[72vh] bg-black rounded"
+      ></video>
+
+      <!-- Audio -->
+      <audio
+        *ngIf="fileKind(previewItem()) === 'audio'"
+        [src]="previewItem()?.url"
+        controls
+        class="w-full"
+      ></audio>
+
+      <!-- PDF -->
+      <iframe
+        *ngIf="fileKind(previewItem()) === 'pdf'"
+        [src]="(previewItem()?.url || '') + '#toolbar=1&view=FitH'"
+        class="w-full h-[72vh] rounded border"
+      ></iframe>
+
+      <!-- Otros -->
+      <div
+        *ngIf="['image','video','audio','pdf'].indexOf(fileKind(previewItem())) === -1"
+        class="text-sm text-slate-600"
+      >
+        No se puede previsualizar este tipo ({{ fileLabel(previewItem()) }}).
+        <a
+          [href]="previewItem()?.url"
+          target="_blank"
+          rel="noopener"
+          class="text-sky-600 underline"
+        >
+          Abrir en nueva pestaña
+        </a>
+      </div>
+    </div>
+  </div>
+</div>

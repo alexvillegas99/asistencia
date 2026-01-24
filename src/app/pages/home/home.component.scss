@@ -1,0 +1,29 @@
+.container {
+    background: linear-gradient(135deg, #f9f9f9, #e8f7ff);
+    padding: 2rem;
+    border-radius: 12px;
+    box-shadow: 0 8px 15px rgba(0, 0, 0, 0.1);
+  }
+  
+  .video-container {
+    width: 100%;
+    max-width: 400px;
+    aspect-ratio: 16 / 9;
+    background: #000;
+    position: relative;
+  }
+  
+  h1 {
+    font-size: 2rem;
+    color: #007bff;
+  }
+  
+  button {
+    font-size: 1.25rem;
+    font-weight: bold;
+  }
+  
+  button i {
+    margin-right: 0.5rem;
+  }
+  

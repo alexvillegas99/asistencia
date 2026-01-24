@@ -1,0 +1,484 @@
+<div class="bg-white-900 text-white rounded-xl shadow p-6" *ngIf="!modoBusqueda">
+<div class="mb-6 rounded-xl border bg-white p-3 shadow-sm">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between"  >
+    <!-- Título + descripción -->
+    <div>
+      <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50">
+          <i class="fas fa-chalkboard-teacher text-indigo-600"></i>
+        </span>
+        Visualización de Cursos
+      </h2>
+      <p class="mt-1 text-sm text-slate-600">
+        Selecciona un curso para ver la lista de asistentes.
+      </p>
+    </div>
+
+    <!-- Acción principal -->
+    <div class="flex items-center gap-2">
+      <button
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow hover:bg-indigo-700 active:scale-[.99] transition"
+        (click)="modoBusqueda = !modoBusqueda"
+      >
+        <i class="fas fa-search"></i>
+        {{ modoBusqueda ? 'Cerrar búsqueda' : 'Buscar asistente' }}
+      </button>
+    </div>
+  </div>
+</div>
+
+
+  <div class="flex flex-wrap items-center justify-between gap-4 mb-6" >
+    <div class="flex flex-wrap gap-2">
+      <button
+        class="px-4 py-2 rounded-full border border-gray-300 text-sm font-medium text-black bg-white"
+      >
+        Todos los cursos
+      </button>
+      <button
+        class="bg-purple-900 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+        (click)="migrarCursos()"
+        *ngIf="migrar"
+      >
+        Migrar cursos
+      </button>
+      <!--   <button class="px-4 py-2 rounded-full border border-gray-300 text-sm font-medium text-gray-600 hover:text-black">
+        Añadidos recientemente
+      </button>
+      <button class="px-4 py-2 rounded-full border border-gray-300 text-sm font-medium text-gray-600 hover:text-black">
+        Cursos: NIC FORCE
+      </button>
+      <button class="px-4 py-2 rounded-full border border-gray-300 text-sm font-medium text-gray-600 hover:text-black">
+        Cursos: NIC PREU
+      </button> -->
+    </div>
+
+    <div class="flex gap-2 items-center">
+      <input
+        type="text"
+        class="border border-gray-300 rounded-lg px-3 py-2 text-sm text-black"
+        placeholder="Buscar curso"
+        [(ngModel)]="searchTerm"
+      />
+
+      <div class="relative">
+        <button
+          class="border border-gray-300 rounded-lg px-3 py-2 text-sm flex items-center gap-1 text-black"
+          (click)="mostrarOrden = !mostrarOrden"
+        >
+          <i class="fas fa-sort"></i> Ordenar por
+        </button>
+        <div
+          *ngIf="mostrarOrden"
+          class="absolute bg-white border mt-2 rounded shadow-md z-50"
+        >
+          <button
+            class="block px-4 py-2 text-sm w-full text-left hover:bg-gray-100 text-black"
+            (click)="ordenarPor('createdAt')"
+          >
+            Fecha de creación
+            {{
+              ordenActual === "createdAt" ? (ordenAscendente ? "↑" : "↓") : ""
+            }}
+          </button>
+          <button
+            class="block px-4 py-2 text-sm w-full text-left hover:bg-gray-100 text-black"
+            (click)="ordenarPor('totalAsistentes')"
+          >
+            Total de estudiantes
+            {{
+              ordenActual === "totalAsistentes"
+                ? ordenAscendente
+                  ? "↑"
+                  : "↓"
+                : ""
+            }}
+          </button>
+        </div>
+      </div>
+
+      <!--  <button class="border border-gray-300 rounded-lg px-3 py-2 text-sm flex items-center gap-1 text-black">
+        <i class="fas fa-filter"></i> Filtrar por
+      </button> -->
+
+      <button
+        class="bg-purple-900 text-white px-4 py-2 rounded-lg flex items-center gap-2"
+        (click)="openAddCursoModal()"
+        *ngIf="agregar"
+      >
+        <i class="fas fa-plus"></i> Añadir curso
+      </button>
+    </div>
+  </div>
+
+  <div *ngIf="cursosFiltrados.length > 0; else sinResultados" class="space-y-4" >
+    <div
+      *ngFor="let curso of cursosPaginados"
+      class="border border-gray-200 rounded-xl px-6 py-5 flex items-center justify-between hover:shadow-md transition cursor-pointer bg-white text-black"
+      (click)="selectCurso(curso)"
+    >
+      <div class="flex items-center gap-4">
+        <div
+          class="w-10 h-10 flex items-center justify-center rounded-full text-white font-bold text-sm"
+          [ngClass]="
+            curso.nombre.includes('Preu') ? 'bg-purple-600' : 'bg-green-800'
+          "
+        >
+          NIC
+        </div>
+        <div>
+          <div class="font-bold text-base text-gray-800">
+            Nombre Curso: {{ curso.nombre }}
+          </div>
+          <!--    <div class="text-sm text-gray-600">Nombre Profesor - Aula: Sector</div> -->
+          <div class="text-sm font-medium mt-1">
+            Total Estudiantes
+            <span class="text-black">{{ curso.totalAsistentes }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <div class="flex gap-1">
+          <ng-container *ngFor="let badge of badgesMap[curso._id]">
+            <span
+              [ngClass]="{
+                'bg-yellow-300': badge === 'A',
+                'bg-green-400': badge === 'C',
+                'bg-blue-400': badge === 'D',
+                'bg-orange-400': badge === 'E',
+                'bg-cyan-400': badge === 'E+'
+              }"
+              class="text-white rounded-full w-6 h-6 flex items-center justify-center text-xs font-semibold"
+            >
+              {{ badge }}
+            </span>
+          </ng-container>
+        </div>
+
+        <div class="relative z-10" (click)="$event.stopPropagation()">
+          <button
+            class="w-10 h-10 flex items-center justify-center rounded-full bg-gray-100 hover:bg-gray-200 text-gray-700"
+            (click)="curso.showMenu = !curso.showMenu"
+            *ngIf="agregar"
+          >
+            <i class="fas fa-ellipsis-v"></i>
+          </button>
+          <div
+            *ngIf="curso.showMenu"
+            class="absolute right-0 mt-2 w-36 bg-white border rounded shadow-md z-50"
+          >
+            <button
+              class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100"
+              (click)="confirmEditCurso(curso, $event)"
+            >
+              <i class="fas fa-pen mr-1 text-purple-900"></i> Editar
+            </button>
+            <ng-container *ngIf="authService.user.rol === 'ADMIN'">
+              <button
+                class="w-full text-left px-4 py-2 text-sm hover:bg-gray-100 text-red-600"
+                (click)="confirmDeleteCurso(curso._id, $event)"
+              >
+                <i class="fas fa-trash mr-1"></i> Eliminar
+              </button>
+            </ng-container>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="mt-6 flex justify-center gap-2">
+      <button
+        class="px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 text-sm text-black"
+        [disabled]="currentPage2 === 1"
+        (click)="cambiarPagina(currentPage2 - 1)"
+      >
+        Anterior
+      </button>
+
+      <ng-container
+        *ngFor="let i of [].constructor(totalPages2); let index = index"
+      >
+        <button
+          class="px-3 py-1 rounded text-sm"
+          [ngClass]="{
+            'bg-purple-600 text-white': currentPage2 === index + 1,
+            'bg-gray-100 hover:bg-gray-200  text-black':
+              currentPage2 !== index + 1
+          }"
+          (click)="cambiarPagina(index + 1)"
+        >
+          {{ index + 1 }}
+        </button>
+      </ng-container>
+
+      <button
+        class="px-3 py-1 rounded bg-gray-200 hover:bg-gray-300 text-sm text-black"
+        [disabled]="currentPage2 === totalPages2"
+        (click)="cambiarPagina(currentPage2 + 1)"
+      >
+        Siguiente
+      </button>
+    </div>
+  </div>
+  <ng-template #sinResultados>
+    <p class="text-gray-500 text-center py-8">
+      No hay cursos que coincidan con “{{ searchTerm }}”.
+    </p>
+  </ng-template>
+  <ng-template #noCursos>
+    <p class="text-gray-500 text-center py-8">
+      No hay cursos disponibles. Por favor, agregue uno.
+    </p>
+  </ng-template>
+</div>
+<div class="bg-white-900 text-white rounded-xl shadow p-6" *ngIf="modoBusqueda">
+
+
+  <div class="mb-6 rounded-xl border bg-white p-3 shadow-sm">
+  <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+    <div>
+      <h2 class="text-lg font-semibold text-slate-900 flex items-center gap-2">
+        <span class="inline-flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-50">
+          <i class="fas fa-chalkboard-teacher text-indigo-600"></i>
+        </span>
+        Visualización de estudiantes
+      </h2>
+      <p class="mt-1 text-sm text-slate-600">
+        Ingresa la cédula o nombre del estudiante.
+      </p>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <button
+        class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white shadow hover:bg-indigo-700 active:scale-[.99] transition"
+        (click)="modoBusqueda = !modoBusqueda"
+      >
+        <i class="fas fa-search"></i>
+        {{ modoBusqueda ? 'Cerrar búsqueda' : 'Buscar asistente' }}
+      </button>
+    </div>
+  </div>
+
+  <!-- Panel de búsqueda -->
+  <div *ngIf="modoBusqueda" class="rounded-xl border p-4 bg-white mt-3">
+    <div class="grid gap-3 sm:grid-cols-3 mb-3">
+      <div class="sm:col-span-2">
+        <label class="block text-xs text-slate-600 mb-1">Cédula o nombre</label>
+        <input [(ngModel)]="terminoBusqueda"
+               (keyup.enter)="buscarGlobal()"
+               type="text"
+               placeholder="Ej: 1850... o Juan Pérez"
+               class="w-full rounded-lg border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400 text-black"/>
+      </div>
+
+      <div class="flex items-end gap-2">
+        <button class="h-10 rounded-lg bg-indigo-600 px-4 text-white hover:bg-indigo-700 disabled:opacity-60"
+                (click)="buscarGlobal()"
+                [disabled]="cargandoBusqueda">
+          {{ cargandoBusqueda ? 'Buscando…' : 'Buscar' }}
+        </button>
+        <button class="h-10 rounded-lg bg-blue-400 px-4 hover:bg-blue-300"
+                (click)="limpiarBusqueda()">
+          Limpiar
+        </button>
+      </div>
+    </div>
+
+    <p *ngIf="errorBusqueda" class="text-sm text-rose-600 mb-2">{{ errorBusqueda }}</p>
+
+    <!-- Resultados con columnas extra -->
+    <div *ngIf="resultadosBusqueda?.length; else sinResultadosBusqueda" class="overflow-x-auto">
+      <table class="min-w-full bg-white border rounded-lg text-sm">
+        <thead>
+          <tr class="bg-gray-100 text-left font-semibold text-gray-700">
+            <th class="px-4 py-3">Cédula</th>
+            <th class="px-4 py-3">Nombre</th>
+            <th class="px-4 py-3">Curso</th>
+            <th class="px-4 py-3">Estado</th>
+            <th class="px-4 py-3">Asistencias</th>
+            <th class="px-4 py-3">Inasistencias</th>
+            <th class="px-4 py-3">Asist. Adic.</th>
+            <th class="px-4 py-3">Días Clase</th>
+            <th class="px-4 py-3">% Asistencia</th>
+            <th class="px-4 py-3">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let r of resultadosBusqueda" class="border-t hover:bg-gray-50">
+            <td class="px-4 py-2">{{ r.cedula }}</td>
+            <td class="px-4 py-2">{{ r.nombre }}</td>
+            <td class="px-4 py-2">{{ r.curso?.nombre || '—' }}</td>
+            <td class="px-4 py-2">{{ r.estado ? 'Activo' : 'Inactivo' }}</td>
+
+            <td class="px-4 py-2">
+              {{ (r.asistencias || 0) + (r.asistenciasInactivas || 0) }}
+            </td>
+            <td class="px-4 py-2">{{ r.inasistencias || 0 }}</td>
+            <td class="px-4 py-2">{{ r.asistenciasAdicionales || 0 }}</td>
+            <td class="px-4 py-2">{{ r.curso?.diasActuales || 0 }}</td>
+
+            <td class="px-4 py-2 w-48">
+              <div class="flex items-center gap-2">
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                  <div
+                    class="bg-green-500 h-3 rounded-full"
+                    [style.width.%]="
+                      calcularPorcentajeAsistencia(
+                        (r.asistencias ?? 0) +
+                        (r.asistenciasInactivas ?? 0) +
+                        (r.asistenciasAdicionales ?? 0),
+                        r.curso?.diasActuales || 30
+                      )
+                    "
+                  ></div>
+                </div>
+                <span class="text-sm font-medium text-gray-700 whitespace-nowrap">
+                  {{
+                    calcularPorcentajeAsistencia(
+                      (r.asistencias ?? 0) +
+                      (r.asistenciasInactivas ?? 0) +
+                      (r.asistenciasAdicionales ?? 0),
+                      r.curso?.diasActuales || 30
+                    )
+                  }}%
+                </span>
+              </div>
+            </td>
+
+            <td class="px-4 py-2">
+              <button class="bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1 rounded"
+                      (click)="irAlCurso(r.curso)">
+                <i class="fas fa-eye"></i> Ver en el curso
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <ng-template #sinResultadosBusqueda>
+      <p class="text-gray-500 text-sm">Sin resultados.</p>
+    </ng-template>
+  </div>
+</div>
+
+
+
+</div>
+
+<!-- Modales de Curso -->
+<!-- Add Curso -->
+<div
+  class="modal fade"
+  id="addCursoModal"
+  tabindex="-1"
+  aria-labelledby="addCursoModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="addCursoModalLabel">Agregar Curso</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <input
+          type="text"
+          class="form-control mb-3"
+          placeholder="Nombre del Curso"
+          [(ngModel)]="newCurso.nombre"
+        />
+        <select class="form-control mb-3" [(ngModel)]="newCurso.estado">
+          <option value="Activo">Activo</option>
+          <option value="Inactivo">Inactivo</option>
+        </select>
+      <input
+  type="file"
+  class="form-control mb-3"
+  accept="image/*"
+  (change)="onImageSelected($event, 'new')"
+/>
+
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button type="button" class="btn btn-success" (click)="addCurso()">
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Edit Curso -->
+<div
+  class="modal fade"
+  id="editCursoModal"
+  tabindex="-1"
+  aria-labelledby="editCursoModalLabel"
+  aria-hidden="true"
+>
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="editCursoModalLabel">Editar Curso</h5>
+        <button
+          type="button"
+          class="btn-close"
+          data-bs-dismiss="modal"
+          aria-label="Close"
+        ></button>
+      </div>
+      <div class="modal-body">
+        <input
+          type="text"
+          class="form-control mb-3"
+          placeholder="Nombre del Curso"
+          [(ngModel)]="editingCurso.nombre"
+        />
+        <select class="form-control mb-3" [(ngModel)]="editingCurso.estado">
+          <option value="Activo">Activo</option>
+          <option value="Inactivo">Inactivo</option>
+        </select>
+        <div class="mb-3">
+          <label for="cursoImage" class="form-label">Imagen del Curso</label>
+          <input
+            type="file"
+            id="cursoImage"
+            class="form-control"
+            accept="image/*"
+            (change)="onImageSelected($event, 'edit')"
+          />
+        </div>
+        <div *ngIf="editingCurso.imagen" class="text-center">
+          <img
+            [src]="editingCurso.imagen"
+            alt="Vista previa de la imagen"
+            class="img-thumbnail mt-3"
+            style="max-height: 200px"
+          />
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
+          Cancelar
+        </button>
+        <button
+          type="button"
+          class="btn btn-primary"
+          (click)="saveCursoChanges()"
+        >
+          Guardar Cambios
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

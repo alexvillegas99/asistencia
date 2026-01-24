@@ -1,0 +1,523 @@
+<div class="max-w-7xl mx-auto p-4 lg:p-6 space-y-6">
+  <!-- Filtros -->
+  <div class="flex flex-col gap-3 md:flex-row md:items-end md:justify-between">
+    <div>
+      <h1 class="text-2xl font-semibold text-slate-800">
+        Orientación Vocacional
+      </h1>
+      <p class="text-sm text-slate-500">
+        Estados por etapas con historial y sin retroceso.
+      </p>
+    </div>
+
+    <div class="flex flex-col sm:flex-row gap-2">
+      <input
+        type="text"
+        [(ngModel)]="search"
+        placeholder="Buscar por nombre o cédula"
+        class="w-full sm:w-64 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+      />
+      <!-- NUEVO: filtro por curso -->
+      <select
+        [(ngModel)]="filtroCurso"
+        class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+      >
+        <option value="TODOS">Todos los cursos</option>
+        <option *ngFor="let c of cursos" [value]="c._id">{{ c.nombre }}</option>
+      </select>
+
+      <select
+        [(ngModel)]="filtroEtapa"
+        class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+      >
+        <option value="TODAS">Todas las etapas</option>
+        <option [ngValue]="EtapaActual.SIN_CITA">Sin cita asignada</option>
+        <option [ngValue]="EtapaActual.PRIMERA">Primera</option>
+        <option [ngValue]="EtapaActual.SEGUNDA">Segunda</option>
+        <option [ngValue]="EtapaActual.TERCERA">Tercera</option>
+        <option [ngValue]="EtapaActual.CUARTA">Cuarta</option>
+      </select>
+    </div>
+  </div>
+  <div class="flex justify-between items-center mb-2">
+    <p class="text-sm text-slate-600">
+      Mostrando {{ listadoPaginado.length }} de
+      {{ listadoFiltrado.length }} estudiantes
+    </p>
+  </div>
+  <!-- Tabla -->
+  <div class="rounded-2xl border border-slate-200 bg-white overflow-hidden">
+    <div class="overflow-x-auto">
+      <table class="min-w-full text-sm">
+        <thead class="bg-slate-50 text-slate-600">
+          <tr>
+            <th class="px-4 py-3 text-left font-semibold">Estudiante</th>
+            <!--  <th class="px-4 py-3 text-left font-semibold">Paralelo</th> -->
+            <th class="px-4 py-3 text-left font-semibold">Estado actual</th>
+            <th class="px-4 py-3 text-left font-semibold">Siguiente cita</th>
+            <th class="px-4 py-3 text-left font-semibold">
+              Últimos estados por etapa
+            </th>
+            <th class="px-4 py-3 text-right font-semibold">Acciones</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-slate-100">
+          <tr *ngFor="let e of listadoPaginado">
+            <td class="px-4 py-3">
+              <div class="font-medium text-slate-800">{{ e.nombre }}</div>
+              <div class="text-xs text-slate-500">Cédula: {{ e.cedula }}</div>
+            </td>
+            <!--  <td class="px-4 py-3">
+              <span
+                class="inline-block rounded-lg bg-slate-100 px-2 py-1 text-xs text-slate-700"
+              >
+                {{ e.paralelo }}
+              </span>
+            </td> -->
+            <td class="px-4 py-3">
+              <span [class]="badgeClases(e.etapaActual)">{{
+                etapaLabel(e.etapaActual)
+              }}</span>
+            </td>
+            <td class="px-4 py-3">
+              <span class="text-xs text-slate-500">
+                {{ formatFechaLocal(e.siguienteCitaISO) }}
+              </span>
+            </td>
+            <td class="px-4 py-3">
+              <div class="flex flex-wrap gap-2">
+                <div class="rounded-lg border border-slate-200 px-2 py-1">
+                  <span class="text-xs font-medium text-slate-700">1ª</span>
+                  <span class="mx-1 text-xs text-slate-400">|</span>
+                  <span class="text-xs">{{
+                    estadoLabel(e.etapas?.primera?.estado)
+                  }}</span>
+                  <span class="mx-1 text-xs text-slate-400">•</span>
+                  <span class="text-xs text-slate-500">{{
+                    formatFechaLocal(e.etapas?.primera?.fechaISO)
+                  }}</span>
+                </div>
+                <div class="rounded-lg border border-slate-200 px-2 py-1">
+                  <span class="text-xs font-medium text-slate-700">2ª</span>
+                  <span class="mx-1 text-xs text-slate-400">|</span>
+                  <span class="text-xs">{{
+                    estadoLabel(e.etapas?.segunda?.estado)
+                  }}</span>
+                  <span class="mx-1 text-xs text-slate-400">•</span>
+                  <span class="text-xs text-slate-500">{{
+                    formatFechaLocal(e.etapas?.segunda?.fechaISO)
+                  }}</span>
+                </div>
+                <div class="rounded-lg border border-slate-200 px-2 py-1">
+                  <span class="text-xs font-medium text-slate-700">3ª</span>
+                  <span class="mx-1 text-xs text-slate-400">|</span>
+                  <span class="text-xs">{{
+                    estadoLabel(e.etapas?.tercera?.estado)
+                  }}</span>
+                  <span class="mx-1 text-xs text-slate-400">•</span>
+                  <span class="text-xs text-slate-500">{{
+                    formatFechaLocal(e.etapas?.tercera?.fechaISO)
+                  }}</span>
+                </div>
+                <div class="rounded-lg border border-slate-200 px-2 py-1">
+                  <span class="text-xs font-medium text-slate-700">4ª</span>
+                  <span class="mx-1 text-xs text-slate-400">|</span>
+                  <span class="text-xs">{{
+                    estadoLabel(e.etapas?.cuarta?.estado)
+                  }}</span>
+                  <span class="mx-1 text-xs text-slate-400">•</span>
+                  <span class="text-xs text-slate-500">{{
+                    formatFechaLocal(e.etapas?.cuarta?.fechaISO)
+                  }}</span>
+                </div>
+              </div>
+            </td>
+
+            <td class="px-4 py-3 text-right">
+              <div class="inline-flex gap-2">
+                <button
+                  *ngIf="canEditar"
+                  (click)="abrirModal(e)"
+                  class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Gestionar
+                </button>
+
+                <!-- Lectores (otros roles) -->
+                <button
+                  *ngIf="!canEditar"
+                  (click)="abrirModal(e, true)"
+                  class="rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                >
+                  Ver
+                </button>
+                <a
+                  *ngIf="e.schedulerUrl"
+                  [href]="e.schedulerUrl"
+                  target="_blank"
+                  class="rounded-xl bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                  rel="noopener"
+                >
+                  Agendar
+                </a>
+              </div>
+            </td>
+          </tr>
+
+          <tr *ngIf="!listadoFiltrado.length">
+            <td colspan="5" class="px-4 py-8 text-center text-slate-500">
+              No hay estudiantes que coincidan con los filtros.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+  <div class="flex justify-center items-center gap-2 p-4">
+    <!-- Botón anterior -->
+    <button
+      class="px-3 py-1 rounded-lg border border-slate-300 text-sm"
+      [disabled]="currentPage === 1"
+      (click)="goToPage(currentPage - 1)"
+    >
+      ◀
+    </button>
+
+    <!-- Páginas -->
+    <ng-container *ngFor="let page of pagesToShow">
+      <button
+        *ngIf="page !== -1"
+        class="px-3 py-1 rounded-lg text-sm"
+        [class.bg-indigo-600]="currentPage === page"
+        [class.text-white]="currentPage === page"
+        [class.text-slate-700]="currentPage !== page"
+        (click)="goToPage(page)"
+      >
+        {{ page }}
+      </button>
+
+      <span *ngIf="page === -1" class="px-2">...</span>
+    </ng-container>
+
+    <!-- Botón siguiente -->
+    <button
+      class="px-3 py-1 rounded-lg border border-slate-300 text-sm"
+      [disabled]="currentPage === totalPages"
+      (click)="goToPage(currentPage + 1)"
+    >
+      ▶
+    </button>
+  </div>
+
+  <!-- Modal -->
+  <!-- Overlay -->
+  <div
+    *ngIf="modalAbierto"
+    class="fixed inset-0 z-50 bg-black/40 flex items-start md:items-center justify-center p-4"
+    role="dialog"
+    aria-modal="true"
+  >
+    <div class="w-full max-w-3xl">
+      <!-- Card = contenedor SCROLL -->
+      <div
+        class="relative max-h-[90dvh] overflow-y-auto rounded-2xl bg-white shadow-xl"
+      >
+        <!-- Header (sticky) -->
+        <div
+          class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-slate-200"
+        >
+          <div class="flex items-center justify-between px-6 py-4">
+            <div>
+              <h3 class="text-lg font-semibold text-slate-800">
+                Gestionar cita
+              </h3>
+              <p class="text-xs text-slate-500" *ngIf="estudianteSel">
+                {{ estudianteSel?.nombre }} — {{ estudianteSel?.cedula }}
+              </p>
+            </div>
+
+            <div class="flex items-center gap-2">
+              <button
+                *ngIf="!readOnly"
+                (click)="toggleHistorialGeneral()"
+                class="rounded-lg border border-slate-200 px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                [attr.aria-pressed]="mostrarHistorialGeneral"
+              >
+                {{
+                  mostrarHistorialGeneral
+                    ? "Ocultar historial"
+                    : "Ver historial"
+                }}
+              </button>
+
+              <button
+                (click)="descargarFicha2()"
+                class="rounded-lg bg-slate-800 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-900"
+              >
+                Descargar ficha
+              </button>
+
+              <button
+                (click)="cerrarModal()"
+                class="rounded-lg px-2 py-1 text-slate-500 hover:bg-slate-100"
+              >
+                ✕
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Body (contenido; el SCROLL lo maneja el card de arriba) -->
+        <div class="px-6 py-5 space-y-4">
+          <!-- Etapas -->
+          <div *ngIf="!readOnly">
+            <label class="mb-1 block text-sm font-medium text-slate-700"
+              >Etapa</label
+            >
+            <div class="grid grid-cols-2 gap-2">
+              <button
+                class="rounded-xl border px-3 py-2 text-sm"
+                [class.border-indigo-400]="etapaSel === 'primera'"
+                [class.bg-indigo-50]="etapaSel === 'primera'"
+                [class.opacity-50]="
+                  etapaDeshabilitada('primera', estudianteSel)
+                "
+                [class.pointer-events-none]="
+                  etapaDeshabilitada('primera', estudianteSel)
+                "
+                (click)="
+                  !etapaDeshabilitada('primera', estudianteSel) &&
+                    (etapaSel = 'primera')
+                "
+              >
+                Primera
+              </button>
+
+              <button
+                class="rounded-xl border px-3 py-2 text-sm"
+                [class.border-indigo-400]="etapaSel === 'segunda'"
+                [class.bg-indigo-50]="etapaSel === 'segunda'"
+                [class.opacity-50]="
+                  etapaDeshabilitada('segunda', estudianteSel)
+                "
+                [class.pointer-events-none]="
+                  etapaDeshabilitada('segunda', estudianteSel)
+                "
+                (click)="
+                  !etapaDeshabilitada('segunda', estudianteSel) &&
+                    (etapaSel = 'segunda')
+                "
+              >
+                Segunda
+              </button>
+
+              <button
+                class="rounded-xl border px-3 py-2 text-sm"
+                [class.border-indigo-400]="etapaSel === 'tercera'"
+                [class.bg-indigo-50]="etapaSel === 'tercera'"
+                [class.opacity-50]="
+                  etapaDeshabilitada('tercera', estudianteSel)
+                "
+                [class.pointer-events-none]="
+                  etapaDeshabilitada('tercera', estudianteSel)
+                "
+                (click)="
+                  !etapaDeshabilitada('tercera', estudianteSel) &&
+                    (etapaSel = 'tercera')
+                "
+              >
+                Tercera
+              </button>
+
+              <button
+                class="rounded-xl border px-3 py-2 text-sm"
+                [class.border-indigo-400]="etapaSel === 'cuarta'"
+                [class.bg-indigo-50]="etapaSel === 'cuarta'"
+                [class.opacity-50]="etapaDeshabilitada('cuarta', estudianteSel)"
+                [class.pointer-events-none]="
+                  etapaDeshabilitada('cuarta', estudianteSel)
+                "
+                (click)="
+                  !etapaDeshabilitada('cuarta', estudianteSel) &&
+                    (etapaSel = 'cuarta')
+                "
+              >
+                Cuarta
+              </button>
+            </div>
+          </div>
+
+          <!-- Estado + Fecha -->
+          <div class="grid gap-3 sm:grid-cols-2" *ngIf="!readOnly">
+            <div>
+              <label class="mb-1 block text-sm font-medium text-slate-700"
+                >Estado</label
+              >
+              <select
+                [(ngModel)]="estadoSel"
+                (change)="onEstadoChange()"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              >
+                <option value="" disabled>Selecciona estado</option>
+                <option [ngValue]="EstadoCita.EN_PROCESO">En proceso</option>
+                <option [ngValue]="EstadoCita.COMPLETA">Completa</option>
+                <option [ngValue]="EstadoCita.NO_ASISTE">No asiste</option>
+                <option [ngValue]="EstadoCita.REAGENDAMIENTO">
+                  Reagendamiento
+                </option>
+              </select>
+            </div>
+
+            <div>
+              <label class="mb-1 block text-sm font-medium text-slate-700"
+                >Fecha y hora</label
+              >
+              <input
+                [(ngModel)]="fechaSel"
+                type="datetime-local"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              />
+            </div>
+            <!-- Debajo del input de Fecha y hora -->
+            <!-- Siguiente cita (opcional) -->
+            <div>
+              <label class="mb-1 block text-sm font-medium text-slate-700">
+                Siguiente cita (opcional)
+              </label>
+              <input
+                [(ngModel)]="siguienteFechaSel"
+                type="datetime-local"
+                [attr.min]="minSiguienteDia"
+                [disabled]="estadoSel === EstadoCita.COMPLETA"
+                class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              />
+              <p
+                class="mt-1 text-xs"
+                [class.text-slate-500]="estadoSel !== EstadoCita.COMPLETA"
+                [class.text-amber-600]="estadoSel === EstadoCita.COMPLETA"
+              >
+                {{
+                  estadoSel === EstadoCita.COMPLETA
+                    ? "Con estado COMPLETA no se puede programar próxima cita."
+                    : "Déjalo vacío si aún no quieres programar la siguiente cita."
+                }}
+              </p>
+            </div>
+          </div>
+
+          <!-- Comentario -->
+          <div *ngIf="!readOnly">
+            <label class="mb-1 block text-sm font-medium text-slate-700"
+              >Comentario (obligatorio)</label
+            >
+            <textarea
+              [(ngModel)]="comentarioSel"
+              rows="3"
+              class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+              placeholder="Describe el cambio de estado / motivo..."
+            ></textarea>
+            <p class="mt-1 text-xs text-slate-500">
+              Se registrará en el historial de la etapa seleccionada.
+            </p>
+          </div>
+
+          <!-- Historial etapa seleccionada -->
+          <div class="rounded-xl border border-slate-200 p-3" *ngIf="!readOnly">
+            <div class="text-sm font-medium text-slate-700 mb-2">
+              Historial de comentarios — {{ etapaSel | titlecase }}
+            </div>
+
+            <div
+              *ngIf="logsSel.length; else sinLogs"
+              class="space-y-2 max-h-40 overflow-auto pr-1"
+            >
+              <div
+                *ngFor="let log of logsSel"
+                class="rounded-lg bg-slate-50 p-2"
+              >
+                <div
+                  class="flex items-center justify-between text-xs text-slate-600"
+                >
+                  <span class="font-medium">{{ log.estado }}</span>
+                  <span>{{ log.tsISO | date : "short" }}</span>
+                </div>
+                <div class="text-xs text-slate-500">
+                  Cita: {{ log.fechaISO | date : "short" }}
+                </div>
+                <div class="mt-1 text-sm text-slate-700">
+                  {{ log.comentario }}
+                </div>
+              </div>
+            </div>
+            <ng-template #sinLogs>
+              <div class="text-sm text-slate-500">
+                Sin comentarios registrados en esta etapa.
+              </div>
+            </ng-template>
+          </div>
+
+          <!-- Historial general -->
+          <div
+            *ngIf="mostrarHistorialGeneral"
+            class="rounded-xl border border-slate-200 p-3"
+          >
+            <div class="text-sm font-medium text-slate-700 mb-2">
+              Historial general (todas las etapas)
+            </div>
+            <div
+              *ngIf="historialGeneral.length; else sinLogsGeneral"
+              class="space-y-2 max-h-56 overflow-auto pr-1"
+            >
+              <div
+                *ngFor="let h of historialGeneral"
+                class="rounded-lg bg-slate-50 p-2"
+              >
+                <div
+                  class="flex items-center justify-between text-xs text-slate-600"
+                >
+                  <span class="font-medium"
+                    >{{ h.etiqueta }} — {{ h.log.estado }}</span
+                  >
+                  <span>{{ h.log.tsISO | date : "short" }}</span>
+                </div>
+                <div class="text-xs text-slate-500">
+                  Cita: {{ h.log.fechaISO | date : "short" }}
+                </div>
+                <div class="mt-1 text-sm text-slate-700">
+                  {{ h.log.comentario }}
+                </div>
+              </div>
+            </div>
+            <ng-template #sinLogsGeneral>
+              <div class="text-sm text-slate-500">
+                Sin comentarios registrados.
+              </div>
+            </ng-template>
+          </div>
+        </div>
+
+        <!-- Footer (sticky) -->
+        <div
+          *ngIf="!readOnly"
+          class="sticky bottom-0 z-10 bg-white/95 backdrop-blur border-t border-slate-200"
+        >
+          <div class="flex items-center justify-end gap-2 px-6 py-4">
+            <button
+              (click)="cerrarModal()"
+              class="rounded-xl border border-slate-200 px-4 py-2 text-sm text-slate-700 hover:bg-slate-50"
+            >
+              Cancelar
+            </button>
+            <button
+              (click)="guardarCita()"
+              class="rounded-xl bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700"
+              [disabled]="!estadoSel || !fechaSel || !comentarioSel?.trim()"
+            >
+              Guardar
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
