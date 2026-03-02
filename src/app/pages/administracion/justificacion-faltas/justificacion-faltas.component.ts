@@ -12,26 +12,32 @@ import Swal from 'sweetalert2';
   templateUrl: './justificacion-faltas.component.html'
 })
 export class JustificacionFaltasComponent {
+
   cedula = '';
+
+  resultadosBusqueda: any[] = [];
+  mostrarListaEstudiantes = false;
+
   asistente: any = null;
   cursos: any[] = [];
   cursoSeleccionado: any = null;
+
   faltas: string[] = [];
   resumen: any = null;
   registros: any[] = [];
 
-  constructor(private service: JustificacionFaltasService,
+  constructor(
+    private service: JustificacionFaltasService,
     private readonly authService: AuthService
-  ) {
-    console.log(this.authService.user.email)
-  }
+  ) {}
 
   // ============================
-  // BUSCAR CÉDULA
+  // BUSCAR GENERAL
   // ============================
   buscarCedula() {
+
     if (!this.cedula.trim()) {
-      Swal.fire('Atención', 'Ingrese una cédula válida', 'warning');
+      Swal.fire('Atención', 'Ingrese un valor válido', 'warning');
       return;
     }
 
@@ -39,41 +45,55 @@ export class JustificacionFaltasComponent {
 
     Swal.fire({
       title: 'Buscando estudiante',
-      text: 'Espere un momento...',
       allowOutsideClick: false,
       didOpen: () => Swal.showLoading()
     });
 
-    this.service.getAsistentePorCedula(this.cedula).subscribe({
-      next: (res) => {
-        if (!res) {
-          Swal.fire('No encontrado', 'No existe un estudiante con esa cédula', 'warning');
-          return;
-        }
-
-        this.asistente = res;
-        this.cursos = Array.isArray(res.cursos) ? res.cursos : [];
-
-        if (this.cursos.length === 0) {
-          Swal.fire('Sin cursos', 'El estudiante no tiene cursos asignados', 'info');
-          return;
-        }
-
-        // 👉 Si solo tiene 1 curso, se selecciona automáticamente
-
-          this.seleccionarCurso(this.cursos[0]);
-
+    this.service.getAsistenteGeneral(this.cedula).subscribe({
+      next: (res: any[]) => {
 
         Swal.close();
+
+        if (!res || res.length === 0) {
+          Swal.fire('No encontrado', 'No existen coincidencias', 'warning');
+          return;
+        }
+
+        if (res.length === 1) {
+          this.cargarEstudiante(res[0]);
+          return;
+        }
+
+        this.resultadosBusqueda = res;
+        this.mostrarListaEstudiantes = true;
       },
       error: (err) => {
         Swal.fire(
           'Error',
-          err?.error?.message ?? 'Error al buscar el estudiante',
+          err?.error?.message ?? 'Error al buscar',
           'error'
         );
       }
     });
+  }
+
+  // ============================
+  // CARGAR ESTUDIANTE
+  // ============================
+  cargarEstudiante(estudiante: any) {
+
+    this.mostrarListaEstudiantes = false;
+    this.asistente = estudiante;
+    this.cursos = estudiante.cursos ?? [];
+
+    if (this.cursos.length === 0) {
+      Swal.fire('Sin cursos', 'El estudiante no tiene cursos asignados', 'info');
+      return;
+    }
+
+    if (this.cursos.length > 0) {
+  this.seleccionarCurso(this.cursos[0]);
+}
   }
 
   // ============================
@@ -86,23 +106,24 @@ export class JustificacionFaltasComponent {
   }
 
   seleccionarCurso(curso: any) {
+
     if (!curso) return;
 
     this.cursoSeleccionado = curso;
 
     Swal.fire({
       title: 'Cargando asistencias',
-      text: 'Consultando información del curso...',
       allowOutsideClick: false,
       didOpen: () => Swal.showLoading()
     });
 
-    this.service.getAsistencias(this.cedula, curso._id).subscribe({
+    this.service.getAsistencias(this.asistente.cedula, curso._id).subscribe({
       next: (res) => {
-        console.log(res)
+
         this.faltas = res.faltas?.diasFaltados ?? [];
         this.resumen = res.resumen ?? null;
         this.registros = res.registros ?? [];
+
         Swal.close();
 
         if (this.faltas.length === 0) {
@@ -124,87 +145,85 @@ export class JustificacionFaltasComponent {
   }
 
   // ============================
-  // JUSTIFICAR FALTA
+  // JUSTIFICAR
   // ============================
-justificar(fecha: string) {
-  if (!this.cursoSeleccionado) return;
+  justificar(fecha: string) {
 
-  Swal.fire({
-    title: 'Justificar falta',
-    html: `
-      <p class="mb-2">Fecha: <b>${fecha}</b></p>
-      <textarea
-        id="observacion"
-        class="swal2-textarea"
-        placeholder="Ingrese la observación (obligatoria)"
-      ></textarea>
-    `,
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonText: 'Justificar',
-    cancelButtonText: 'Cancelar',
-    confirmButtonColor: '#16a34a',
-    cancelButtonColor: '#6b7280',
-    preConfirm: () => {
-      const observacion = (
-        document.getElementById('observacion') as HTMLTextAreaElement
-      )?.value?.trim();
-
-      if (!observacion) {
-        Swal.showValidationMessage('La observación es obligatoria');
-        return;
-      }
-
-      return { observacion };
-    }
-  }).then((result) => {
-    if (!result.isConfirmed) return;
-
-    const { observacion } = result.value;
+    if (!this.cursoSeleccionado) return;
 
     Swal.fire({
-      title: 'Procesando',
-      text: 'Justificando falta...',
-      allowOutsideClick: false,
-      didOpen: () => Swal.showLoading()
-    });
+      title: 'Justificar falta',
+      html: `
+        <p class="mb-2">Fecha: <b>${fecha}</b></p>
+        <textarea
+          id="observacion"
+          class="swal2-textarea"
+          placeholder="Ingrese la observación (obligatoria)"
+        ></textarea>
+      `,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Justificar',
+      confirmButtonColor: '#16a34a',
+      preConfirm: () => {
+        const observacion = (
+          document.getElementById('observacion') as HTMLTextAreaElement
+        )?.value?.trim();
 
-    this.service.justificarFalta({
-      cedula: this.cedula,
-      cursoId: this.cursoSeleccionado._id,
-      fecha,
-      observacion,
-      usuario: this.authService.user.nombre
+        if (!observacion) {
+          Swal.showValidationMessage('La observación es obligatoria');
+          return;
+        }
 
-    }).subscribe({
-      next: () => {
-        this.faltas = this.faltas.filter(f => f !== fecha);
-
-        Swal.fire({
-          icon: 'success',
-          title: 'Falta justificada',
-          text: 'La falta fue justificada correctamente',
-          timer: 1800,
-          showConfirmButton: false
-        });
-      },
-      error: (err) => {
-        Swal.fire(
-          'Error',
-          err?.error?.message ?? 'No se pudo justificar la falta',
-          'error'
-        );
+        return { observacion };
       }
+    }).then((result) => {
+
+      if (!result.isConfirmed) return;
+
+      const { observacion } = result.value;
+
+      Swal.fire({
+        title: 'Procesando',
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+      });
+
+      this.service.justificarFalta({
+        cedula: this.asistente.cedula,
+        cursoId: this.cursoSeleccionado._id,
+        fecha,
+        observacion,
+        usuario: this.authService.user.nombre
+      }).subscribe({
+        next: () => {
+
+          this.faltas = this.faltas.filter(f => f !== fecha);
+
+          Swal.fire({
+            icon: 'success',
+            title: 'Falta justificada',
+            timer: 1500,
+            showConfirmButton: false
+          });
+        },
+        error: (err) => {
+          Swal.fire(
+            'Error',
+            err?.error?.message ?? 'No se pudo justificar',
+            'error'
+          );
+        }
+      });
     });
-  });
-}
-
-
+  }
 
   // ============================
   // RESET
   // ============================
   private reset() {
+    this.resultadosBusqueda = [];
+    this.mostrarListaEstudiantes = false;
     this.asistente = null;
     this.cursos = [];
     this.cursoSeleccionado = null;

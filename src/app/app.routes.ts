@@ -69,6 +69,14 @@ export const routes: Routes = [
           ).then((m) => m.OrientacionVocacionalComponent),
       },
       {
+        path: 'calificaciones-profesores',
+        title: 'Califiaciones profesores',
+        loadComponent: () =>
+          import(
+            './pages/administracion/calificaciones-profesores/calificaciones-profesores.component'
+          ).then((m) => m.CalificacionesProfesoresComponent),
+      },
+      {
         path: 'notas-estudiantes',
         title: 'Notas de Estudiantes',
         loadComponent: () =>

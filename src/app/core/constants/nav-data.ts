@@ -50,6 +50,7 @@ export const NAVBARDATA: INavbarData[] = [
     items: [],
     roles: ['ADMIN', 'PSICOLOGO', 'PROFESOR', 'ASESOR'] as Rol[],
   },
+
   {
     routeLink: '/justificacion-faltas',
     icon: 'assets/menu/justificacion.png',
@@ -64,7 +65,13 @@ export const NAVBARDATA: INavbarData[] = [
     items: [],
     roles: ['ADMIN','ASESOR'] as Rol[],
   },
-
+ {
+    routeLink: 'calificaciones-profesores',
+    icon: 'assets/menu/calificacion.png',
+    label: 'Calificacion Profesores',
+    items: [],
+    roles: ['ADMIN'] as Rol[],
+  },
   // ===== Reportes (acceso total para los 3 perfiles + admin) =====
   {
     routeLink: '/reportes',

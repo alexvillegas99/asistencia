@@ -15,6 +15,12 @@ export class JustificacionFaltasService {
     );
   }
 
+   getAsistenteGeneral(param: string): Observable<any> {
+    return this.http.get(
+      `${this.baseUrl}/asistentes/buscar/estudiante?q=${param}`
+    );
+  }
+
   getAsistencias(cedula: string, cursoId: string): Observable<any> {
     return this.http.get(
       `${this.baseUrl}/asistencias/por-cedula`,

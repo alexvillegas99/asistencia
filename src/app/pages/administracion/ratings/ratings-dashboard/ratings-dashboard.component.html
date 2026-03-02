@@ -1,6 +1,6 @@
-<div class="space-y-6">
+<div class="max-w-7xl mx-auto p-6 space-y-6">
 
-  <!-- KPIs -->
+  <!-- ================= KPIs ================= -->
   <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
     <div class="bg-white border rounded p-4 text-center">
       <p class="text-xs text-gray-500">Total</p>
@@ -16,7 +16,7 @@
     </div>
   </div>
 
-  <!-- Filtros + acciones -->
+  <!-- ================= FILTROS ================= -->
   <div class="bg-white border rounded p-4 flex flex-col gap-4">
 
     <div class="flex flex-col md:flex-row md:items-end gap-3">
@@ -24,20 +24,13 @@
         <label class="text-xs text-gray-500">Desde</label>
         <input type="date" [(ngModel)]="from" class="border rounded px-3 py-2 text-sm" />
       </div>
-
       <div class="flex flex-col">
         <label class="text-xs text-gray-500">Hasta</label>
         <input type="date" [(ngModel)]="to" class="border rounded px-3 py-2 text-sm" />
       </div>
 
-      <button (click)="filtrar()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">
-        Filtrar
-      </button>
-
-      <button (click)="reset()" class="border px-4 py-2 rounded text-sm">
-        Limpiar
-      </button>
-
+      <button (click)="filtrar()" class="bg-blue-600 text-white px-4 py-2 rounded text-sm">Filtrar</button>
+      <button (click)="reset()" class="border px-4 py-2 rounded text-sm">Limpiar</button>
       <button
         (click)="descargarExcel()"
         class="bg-green-600 text-white px-4 py-2 rounded text-sm md:ml-auto"
@@ -47,74 +40,41 @@
       </button>
     </div>
 
-  <!-- FILTRO POR CORREO (MULTISELECT CUSTOM) -->
-<div class="relative correo-select">
-
-  <label class="text-xs text-gray-500 mb-1 block">
-    Filtrar por correo
-  </label>
-
-  <!-- Input fake -->
-  <div
-    class="border rounded px-3 py-2 text-sm cursor-pointer flex flex-wrap gap-1"
-    (click)="toggleCorreoDropdown(); $event.stopPropagation()"
-  >
-    <span
-      *ngIf="!correosSeleccionados.length"
-      class="text-gray-400"
-    >
-      Seleccione uno o más correos
-    </span>
-
-    <!-- Chips -->
-    <span
-      *ngFor="let c of correosSeleccionados"
-      class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs flex items-center gap-1"
-      (click)="$event.stopPropagation()"
-    >
-      {{ c }}
-      <button
-        class="text-blue-700 hover:text-blue-900"
-        (click)="quitarCorreo(c); $event.stopPropagation()"
+    <!-- FILTRO MULTISELECT -->
+    <div class="relative correo-select">
+      <label class="text-xs text-gray-500 mb-1 block">Filtrar por correo</label>
+      <div
+        class="border rounded px-3 py-2 text-sm cursor-pointer flex flex-wrap gap-1"
+        (click)="toggleCorreoDropdown(); $event.stopPropagation()"
       >
-        ✕
-      </button>
-    </span>
-  </div>
+        <span *ngIf="!correosSeleccionados.length" class="text-gray-400">Seleccione uno o más correos</span>
 
-  <!-- Dropdown -->
-  <div
-    *ngIf="correoDropdownAbierto"
-    class="absolute z-20 mt-1 w-full bg-white border rounded shadow max-h-56 overflow-auto"
-    (click)="$event.stopPropagation()"
-  >
-    <label
-      *ngFor="let c of correosDisponibles"
-      class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 cursor-pointer"
-    >
-      <input
-        type="checkbox"
-        [checked]="correosSeleccionados.includes(c)"
-        (change)="toggleCorreo(c)"
-      />
-      <span>{{ c }}</span>
-    </label>
+        <span
+          *ngFor="let c of correosSeleccionados"
+          class="bg-blue-100 text-blue-700 px-2 py-0.5 rounded text-xs flex items-center gap-1"
+        >
+          {{ c }}
+          <button class="text-blue-700 hover:text-blue-900" (click)="quitarCorreo(c); $event.stopPropagation()">✕</button>
+        </span>
+      </div>
 
-    <div *ngIf="!correosDisponibles.length"
-         class="px-3 py-2 text-sm text-gray-400">
-      No hay correos disponibles
+      <div *ngIf="correoDropdownAbierto" class="absolute z-20 mt-1 w-full bg-white border rounded shadow max-h-56 overflow-auto">
+        <label
+          *ngFor="let c of correosDisponibles"
+          class="flex items-center gap-2 px-3 py-2 text-sm hover:bg-gray-50 cursor-pointer"
+        >
+          <input type="checkbox" [checked]="correosSeleccionados.includes(c)" (change)="toggleCorreo(c)" />
+          <span>{{ c }}</span>
+        </label>
+        <div *ngIf="!correosDisponibles.length" class="px-3 py-2 text-sm text-gray-400">No hay correos disponibles</div>
+      </div>
     </div>
-  </div>
-
-</div>
-
 
   </div>
 
-  <!-- Tabla -->
+  <!-- ================= TABLA ================= -->
   <div class="bg-white border rounded p-4">
     <h2 class="text-sm font-semibold mb-3">Detalle</h2>
-
     <div class="overflow-x-auto">
       <table class="min-w-full text-sm border">
         <thead class="bg-gray-100">
@@ -126,28 +86,61 @@
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let r of filtered" class="hover:bg-gray-50">
+          <tr *ngFor="let r of filteredPaginados()" class="hover:bg-gray-50">
             <td class="p-2 border">{{ r.usuario }}</td>
-            <td class="p-2 border text-center font-semibold"
-                [ngClass]="{
-                  'text-green-600': r.calificacion >= 4,
-                  'text-yellow-600': r.calificacion === 3,
-                  'text-red-600': r.calificacion <= 2
-                }">
+            <td
+              class="p-2 border text-center font-semibold"
+              [ngClass]="{
+                'text-green-600': r.calificacion >= 4,
+                'text-yellow-600': r.calificacion === 3,
+                'text-red-600': r.calificacion <= 2
+              }"
+            >
               {{ r.calificacion }}
             </td>
             <td class="p-2 border">{{ r.observacion || '-' }}</td>
             <td class="p-2 border">{{ r.createdAt | date:'short' }}</td>
           </tr>
-
           <tr *ngIf="!filtered.length">
-            <td colspan="4" class="p-4 text-center text-gray-500">
-              Sin resultados
-            </td>
+            <td colspan="4" class="p-4 text-center text-gray-500">Sin resultados</td>
           </tr>
         </tbody>
       </table>
     </div>
+
+    <!-- Paginación -->
+    <div class="flex justify-between items-center mt-4 gap-4">
+      <div class="flex items-center gap-2">
+        <span class="text-sm text-gray-600">Mostrar</span>
+        <select class="border rounded px-2 py-1" [(ngModel)]="itemsPorPagina" (change)="paginaActual=1">
+          <option *ngFor="let op of opcionesPorPagina" [value]="op">{{ op }}</option>
+        </select>
+        <span class="text-sm text-gray-600">registros</span>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button class="px-3 py-1 bg-gray-200 rounded" (click)="cambiarPagina(paginaActual-1)" [disabled]="paginaActual===1">Anterior</button>
+        <span class="text-sm">Página {{ paginaActual }} de {{ totalPaginas() }}</span>
+        <button class="px-3 py-1 bg-gray-200 rounded" (click)="cambiarPagina(paginaActual+1)" [disabled]="paginaActual===totalPaginas()">Siguiente</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= GRÁFICOS ================= -->
+  <div class="grid md:grid-cols-2 gap-6 mt-6">
+   <div class="bg-white p-4 rounded-xl shadow h-[500px]">
+  <h3 class="font-semibold mb-3">Promedio por Profesor</h3>
+  <div class="h-[420px]">
+    <canvas #chartProfesores class="w-full h-full"></canvas>
+  </div>
+</div>
+
+    <div class="bg-white p-4 rounded-xl shadow">
+      <h3 class="font-semibold mb-3">Distribución por Calificación</h3>
+      <canvas #chartPastel></canvas>
+    </div>
+  <!--  -->
+
   </div>
 
 </div>

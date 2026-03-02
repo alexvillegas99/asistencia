@@ -9,22 +9,30 @@ import Swal from 'sweetalert2';
 })
 export class AsistenciasService {
   getAsistenciasV2(selectedCursoId: string) {
-    return this.http.get<any[]>(`${this.baseUrl}/v2?idCurso=${selectedCursoId}`);
+    return this.http.get<any[]>(
+      `${this.baseUrl}/v2?idCurso=${selectedCursoId}`,
+    );
   }
   private baseUrl = environment.apiUrl + '/asistencias';
 
   constructor(private http: HttpClient) {}
 
-  createAsistencia(asistencia: { cedula: string; fecha: string; hora: string }): Observable<any> {
+  createAsistencia(asistencia: {
+    cedula: string;
+    fecha: string;
+    hora: string;
+  }): Observable<any> {
     return this.http.post(`${this.baseUrl}`, asistencia);
   }
 
-  getAsistencias(idCurso:string): Observable<any[]> {
-      return this.http.get<any[]>(`${this.baseUrl}?idCurso=${idCurso}`);
+  getAsistencias(idCurso: string): Observable<any[]> {
+    return this.http.get<any[]>(`${this.baseUrl}?idCurso=${idCurso}`);
   }
 
-    getAsistenciasGlobal(param:string): Observable<any[]> {
-    return this.http.get<any[]>(`${this.baseUrl}/global/busqueda?param=${param}`);
+  getAsistenciasGlobal(param: string): Observable<any[]> {
+    return this.http.get<any[]>(
+      `${this.baseUrl}/global/busqueda?param=${param}`,
+    );
   }
 
   getAsistenciasByDate(fecha: string): Observable<any> {
@@ -35,16 +43,24 @@ export class AsistenciasService {
   registrarAsistencia(cedula: string, cursoId: string) {
     const body = { cedula, cursoId };
 
-   return this.http.post(`${this.baseUrl}/registrar`, body);;
+    return this.http.post(`${this.baseUrl}/registrar`, body);
   }
 
   buscarGlobal(term: string, from?: string, to?: string): Observable<any[]> {
     let params = new HttpParams().set('term', term);
     if (from) params = params.set('from', from);
-    if (to)   params = params.set('to', to);
+    if (to) params = params.set('to', to);
 
-    return this.http
-      .get<any[]>(`${this.baseUrl}/buscar-sin-curso`, { params });
+    return this.http.get<any[]>(`${this.baseUrl}/buscar-sin-curso`, { params });
   }
 
+  getJustificadasPorCedula(cedula: string, cursoId: string): Observable<any> {
+    const params = new HttpParams()
+      .set('cedula', cedula)
+      .set('cursoId', cursoId);
+
+    return this.http.get<any>(`${this.baseUrl}/por-cedula/justificadas`, {
+      params,
+    });
+  }
 }

@@ -45,7 +45,7 @@ export interface Estudiante {
   schedulerUrl?: string | null;
   /** NUEVO */
   siguienteCitaISO?: string | null;
-  cursoId?: string | null;
+  cursosIds?: string[] | null;
 }
 
 /* ===== Utilidades de orden de etapa ===== */
@@ -116,7 +116,7 @@ export class OrientacionVocacionalComponent implements OnInit {
     private cursoService: CursoService,
     private authService: AuthService,
     private readonly asistentesService: AsistentesService,
-    private readonly pdfGenerator: PdfGeneratorService
+    private readonly pdfGenerator: PdfGeneratorService,
   ) {}
   asistente: any;
 
@@ -140,19 +140,21 @@ export class OrientacionVocacionalComponent implements OnInit {
   // ===== NUEVO: cursos y filtro por curso =====
   cursos: Array<{ _id: string; nombre: string }> = [];
   filtroCurso: string = 'TODOS';
+searchCurso = '';
 
-  getCursos() {
-    this.cursoService.getCursos().subscribe({
-      next: (cursos) => {
-        // usa solo lo necesario para el selector
-        this.cursos = (cursos ?? []).map((c: any) => ({
+getCursos() {
+  this.cursoService.getCursos().subscribe({
+    next: (cursos) => {
+      this.cursos = (cursos ?? [])
+        .map((c: any) => ({
           _id: c._id,
-          nombre: c.nombre,
-        }));
-      },
-      error: (err) => console.error('Error al obtener cursos:', err),
-    });
-  }
+          nombre: (c.nombre ?? '').replace(/_/g, ' '),
+        }))
+        .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'));
+    },
+    error: (err) => console.error('Error al obtener cursos:', err),
+  });
+}
 
   minSiguienteDia: string = '';
 
@@ -176,7 +178,8 @@ export class OrientacionVocacionalComponent implements OnInit {
   /* ===== Carga desde servicio con normalización ===== */
   getAsistentes() {
     this.asistenteService.todosAsistentes().subscribe({
-      next: (data: AsistenteBackend[]) => {
+      next: (data: any[]) => {
+        console.log(data);
         this.estudiantes = (data ?? []).map((a) => {
           const id = (a._id ?? a.id ?? crypto.randomUUID()).toString();
           const ov = a.orientacionVocacional ?? null;
@@ -190,7 +193,11 @@ export class OrientacionVocacionalComponent implements OnInit {
             etapas: ovToEtapas(ov),
             schedulerUrl: a.schedulerUrl ?? null,
             siguienteCitaISO: ov?.siguienteCitaISO ?? null,
-            cursoId: a.curso ?? null,
+            cursosIds: Array.isArray(a.cursos)
+              ? a.cursos
+              : a.curso
+                ? [a.curso] // compatibilidad legacy
+                : [],
           } as Estudiante;
         });
         // console.log('Asistentes normalizados:', this.estudiantes);
@@ -236,10 +243,10 @@ export class OrientacionVocacionalComponent implements OnInit {
         actual === EtapaActual.PRIMERA
           ? 'primera'
           : actual === EtapaActual.SEGUNDA
-          ? 'segunda'
-          : actual === EtapaActual.TERCERA
-          ? 'tercera'
-          : 'cuarta';
+            ? 'segunda'
+            : actual === EtapaActual.TERCERA
+              ? 'tercera'
+              : 'cuarta';
     }
 
     const datos = this.estudianteSel.etapas[this.etapaSel] || etapaDefault();
@@ -263,22 +270,21 @@ export class OrientacionVocacionalComponent implements OnInit {
   }
 
   /* Evita retroceso de etapas: deshabilita etapas anteriores a la actual */
-etapaDeshabilitada(key: EtapaKey, est: Estudiante | null): boolean {
-  if (!est) return true;
+  etapaDeshabilitada(key: EtapaKey, est: Estudiante | null): boolean {
+    if (!est) return true;
 
-  const idxKey = keyIndex[key];
-  const idxActual = stageIndex[est.etapaActual];
-  const unlocked = maxUnlocked(est);
+    const idxKey = keyIndex[key];
+    const idxActual = stageIndex[est.etapaActual];
+    const unlocked = maxUnlocked(est);
 
-  // 1) No se puede retroceder (bloquea etapas anteriores a la actual)
-  if (idxKey < idxActual) return true;
+    // 1) No se puede retroceder (bloquea etapas anteriores a la actual)
+    if (idxKey < idxActual) return true;
 
-  // 2) No se puede saltar: solo hasta la etapa desbloqueada
-  if (idxKey > unlocked) return true;
+    // 2) No se puede saltar: solo hasta la etapa desbloqueada
+    if (idxKey > unlocked) return true;
 
-  return false;
-}
-
+    return false;
+  }
 
   /* Getters para usar en el template sin encadenar ?. con [key] */
   get etapaDatosSel(): CitaEtapa {
@@ -298,22 +304,22 @@ etapaDeshabilitada(key: EtapaKey, est: Estudiante | null): boolean {
     if (!this.comentarioSel || !this.comentarioSel.trim()) return;
 
     const idx = this.estudiantes.findIndex(
-      (e) => e.id === this.estudianteSel!.id
+      (e) => e.id === this.estudianteSel!.id,
     );
     if (idx < 0) return;
 
-  // Normaliza fecha de la cita de la ETAPA (siempre requerida)
-const isoCita = this.fechaSel.includes('Z')
-  ? this.fechaSel
-  : new Date(this.fechaSel).toISOString();
+    // Normaliza fecha de la cita de la ETAPA (siempre requerida)
+    const isoCita = this.fechaSel.includes('Z')
+      ? this.fechaSel
+      : new Date(this.fechaSel).toISOString();
 
-// Próxima cita: solo si estado != COMPLETA
-const isoSiguiente =
-  this.estadoSel !== EstadoCita.COMPLETA && this.siguienteFechaSel
-    ? (this.siguienteFechaSel.includes('Z')
-        ? this.siguienteFechaSel
-        : new Date(this.siguienteFechaSel).toISOString())
-    : null;
+    // Próxima cita: solo si estado != COMPLETA
+    const isoSiguiente =
+      this.estadoSel !== EstadoCita.COMPLETA && this.siguienteFechaSel
+        ? this.siguienteFechaSel.includes('Z')
+          ? this.siguienteFechaSel
+          : new Date(this.siguienteFechaSel).toISOString()
+        : null;
 
     const nowISO = new Date().toISOString();
     const key = this.etapaSel;
@@ -321,7 +327,7 @@ const isoSiguiente =
 
     // Clonar y actualizar estudiante
     const actualizado: Estudiante = JSON.parse(
-      JSON.stringify(this.estudiantes[idx])
+      JSON.stringify(this.estudiantes[idx]),
     );
     const stage = actualizado.etapas[key] || { logs: [] as CitaLog[] };
 
@@ -342,17 +348,16 @@ const isoSiguiente =
     // NUEVO: guardar próxima cita global en el estudiante (OV)
     (actualizado as Estudiante).siguienteCitaISO = isoSiguiente;
 
-// Mantén la etapa actual si el usuario edita la misma,
-// y evita retroceso. Si el usuario eligió una etapa mayor,
-// solo será posible si estaba desbloqueada por UI.
-const prevIdx = stageIndex[actualizado.etapaActual];
-const selIdx = stageIndex[selectedActual];
-if (selIdx >= prevIdx) {
-  actualizado.etapaActual = selectedActual;
-}
-// Si el estado quedó COMPLETA, la siguiente etapa quedará desbloqueada
-// por la lógica de maxUnlocked cuando se vuelva a abrir el modal o refrescar la lista.
-
+    // Mantén la etapa actual si el usuario edita la misma,
+    // y evita retroceso. Si el usuario eligió una etapa mayor,
+    // solo será posible si estaba desbloqueada por UI.
+    const prevIdx = stageIndex[actualizado.etapaActual];
+    const selIdx = stageIndex[selectedActual];
+    if (selIdx >= prevIdx) {
+      actualizado.etapaActual = selectedActual;
+    }
+    // Si el estado quedó COMPLETA, la siguiente etapa quedará desbloqueada
+    // por la lógica de maxUnlocked cuando se vuelva a abrir el modal o refrescar la lista.
 
     // Persistir en array (UI optimista)
     this.estudiantes[idx] = actualizado;
@@ -396,11 +401,11 @@ if (selIdx >= prevIdx) {
     // ====== IMPRIMIR ======
     console.log(
       '>>> API PATCH (parcial):\n',
-      JSON.stringify(payloadPatch, null, 2)
+      JSON.stringify(payloadPatch, null, 2),
     );
     console.log(
       '>>> API PUT (completo):\n',
-      JSON.stringify(payloadPutCompleto, null, 2)
+      JSON.stringify(payloadPutCompleto, null, 2),
     );
     console.log('>>> BITRIX:\n', JSON.stringify(payloadBitrix, null, 2));
 
@@ -511,34 +516,28 @@ if (selIdx >= prevIdx) {
     out.sort(
       (a, b) =>
         new Date(b.log.tsISO || b.log.fechaISO).getTime() -
-        new Date(a.log.tsISO || a.log.fechaISO).getTime()
+        new Date(a.log.tsISO || a.log.fechaISO).getTime(),
     );
     return out.reverse();
   }
-// Dentro de descargarFicha()
-async descargarFicha2() {
-  if (!this.estudianteSel) return;
-  const e = this.estudianteSel;
-
-  // Espera los datos completos del asistente (cursoNombre, negocio, etc.)
-  const asistente = await this.obtenerDatosAsistente(e.cedula);
-
-  // Genera la ficha bonita en PDF
-  await this.pdfGenerator.generarFichaOV(e, asistente);
-}
-
-  // 5) Descargar/Imprimir ficha actual
-  async descargarFicha() {
-
-
-
-
+  // Dentro de descargarFicha()
+  async descargarFicha2() {
     if (!this.estudianteSel) return;
     const e = this.estudianteSel;
 
+    // Espera los datos completos del asistente (cursoNombre, negocio, etc.)
+    const asistente = await this.obtenerDatosAsistente(e.cedula);
 
-   const asistente = await this.obtenerDatosAsistente(e.cedula);
+    // Genera la ficha bonita en PDF
+    await this.pdfGenerator.generarFichaOV(e, asistente);
+  }
 
+  // 5) Descargar/Imprimir ficha actual
+  async descargarFicha() {
+    if (!this.estudianteSel) return;
+    const e = this.estudianteSel;
+
+    const asistente = await this.obtenerDatosAsistente(e.cedula);
 
     const escape = (s: any) =>
       String(s ?? '')
@@ -560,14 +559,14 @@ async descargarFicha2() {
           <td>${escape(new Date(l.fechaISO).toLocaleString('es-EC'))}</td>
           <td>${escape(new Date(l.tsISO).toLocaleString('es-EC'))}</td>
           <td>${escape(l.comentario)}</td>
-        </tr>`
+        </tr>`,
         )
         .join('');
 
       return `
       <h3>${titulo} cita</h3>
       <p><b>Estado:</b> ${escape(estado)} &nbsp; <b>Fecha:</b> ${escape(
-        fecha
+        fecha,
       )}</p>
 
       <table border="1" cellspacing="0" cellpadding="6" width="100%">
@@ -588,13 +587,13 @@ async descargarFicha2() {
 </head><body>
   <h1>Ficha de orientación vocacional</h1>
   <p><b>Nombre:</b> ${escape(e.nombre)} &nbsp; <b>Cédula:</b> ${escape(
-      e.cedula
-    )}</p>
+    e.cedula,
+  )}</p>
   <p><b>Curso:</b> ${escape(asistente?.cursoNombre || '—')} &nbsp; <b>Deal:</b> ${escape(
-      asistente?.negocio || '—'
-    )}</p>
+    asistente?.negocio || '—',
+  )}</p>
   <p><b>Etapa actual:</b> ${escape(
-    this.etapaLabel(e.etapaActual)
+    this.etapaLabel(e.etapaActual),
   )} &nbsp; <b>Emitido:</b> ${escape(new Date().toLocaleString('es-EC'))}</p>
   <hr/>
   ${row('primera', 'Primera')}
@@ -617,19 +616,21 @@ async descargarFicha2() {
     return (
       this.estudiantes
         // filtro por CURSO (NUEVO)
-        .filter((e) =>
-          this.filtroCurso === 'TODOS' ? true : e.cursoId === this.filtroCurso
-        )
+       .filter((e) =>
+  this.filtroCurso === 'TODOS'
+    ? true
+    : e.cursosIds?.includes(this.filtroCurso)
+)
         // ya existentes
         .filter((e) =>
           this.filtroParalelo === 'TODOS'
             ? true
-            : e.paralelo === this.filtroParalelo
+            : e.paralelo === this.filtroParalelo,
         )
         .filter((e) =>
           this.filtroEtapa === 'TODAS'
             ? true
-            : e.etapaActual === this.filtroEtapa
+            : e.etapaActual === this.filtroEtapa,
         )
         .filter((e) => {
           const q = this.search.trim().toLowerCase();
@@ -695,29 +696,52 @@ async descargarFicha2() {
     return rangeWithDots;
   }
 
-async obtenerDatosAsistente(cedula: string): Promise<any> {
-  return new Promise((resolve, reject) => {
-    this.asistentesService.buscarPorCedula(cedula).subscribe({
-      next: (res: any) => {
-        this.asistente = res;
-        console.log(res, 'asistente');
-        resolve(res);
-      },
-      error: (err) => reject(err),
+  async obtenerDatosAsistente(cedula: string): Promise<any> {
+    return new Promise((resolve, reject) => {
+      this.asistentesService.buscarPorCedula(cedula).subscribe({
+        next: (res: any) => {
+          this.asistente = res;
+          console.log(res, 'asistente');
+          resolve(res);
+        },
+        error: (err) => reject(err),
+      });
     });
-  });
-}
-
-// (opcional) si quieres limpiarlo en caliente cuando cambie el select
-// llama a esto con (change) en el <select> de estado o usa un setter
-onEstadoChange() {
-  if (this.estadoSel === EstadoCita.COMPLETA) {
-    this.siguienteFechaSel = '';
   }
+
+  // (opcional) si quieres limpiarlo en caliente cuando cambie el select
+  // llama a esto con (change) en el <select> de estado o usa un setter
+  onEstadoChange() {
+    if (this.estadoSel === EstadoCita.COMPLETA) {
+      this.siguienteFechaSel = '';
+    }
+  }
+
+  dropdownCursoAbierto = false;
+
+
+toggleCursoDropdown() {
+  this.dropdownCursoAbierto = !this.dropdownCursoAbierto;
 }
 
+selectCurso(id: string) {
+  this.filtroCurso = id;
+  this.dropdownCursoAbierto = false;
+  this.currentPage = 1;
+}
 
+get cursosFiltrados() {
+  const q = this.searchCurso.trim().toLowerCase();
+  if (!q) return this.cursos;
+  return this.cursos.filter(c =>
+    c.nombre.toLowerCase().includes(q)
+  );
+}
 
+get nombreCursoSeleccionado(): string {
+  if (this.filtroCurso === 'TODOS') return 'Todos los cursos';
+  return this.cursos.find(c => c._id === this.filtroCurso)?.nombre ?? 'Seleccionar';
+}
 }
 // Índices para comparar etapas
 const stageIndex: Record<EtapaActual, number> = {
@@ -728,7 +752,10 @@ const stageIndex: Record<EtapaActual, number> = {
   [EtapaActual.CUARTA]: 4,
 };
 const keyIndex: Record<EtapaKey, number> = {
-  primera: 1, segunda: 2, tercera: 3, cuarta: 4,
+  primera: 1,
+  segunda: 2,
+  tercera: 3,
+  cuarta: 4,
 };
 
 // ¿Hasta qué etapa está desbloqueado según COMPLETA consecutivas?

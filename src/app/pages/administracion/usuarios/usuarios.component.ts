@@ -1,3 +1,4 @@
+import { CursoService } from './../../../services/curso.service';
 import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -28,6 +29,7 @@ export class UsuariosComponent {
     email: '',
     rol: 'PROFESOR',
     password: '',
+      cursos: [] as string[],
   };
   isEditing = false;
 
@@ -47,9 +49,11 @@ export class UsuariosComponent {
 
   constructor(
     private readonly usuariosService: UsuariosService,
-    public readonly authService: AuthService
+    public readonly authService: AuthService,
+    private readonly cursos:CursoService
   ) {
     this.cargarUsuarios();
+
   }
 
   // =========================
@@ -265,4 +269,69 @@ export class UsuariosComponent {
       .then(() => console.log('Código copiado al portapapeles:', texto))
       .catch((err) => console.error('Error al copiar al portapapeles:', err));
   }
+
+  abrirModalCursos(usuario: any) {
+  this.usuarioSeleccionado = { ...usuario };
+  this.cursosModalOpen = true;
+
+  this.loadingCursos = true;
+  this.cursos.getCursos().subscribe({
+    next: (data) => {
+      this.cursosDisponibles = data || [];
+      this.loadingCursos = false;
+    },
+    error: () => {
+      this.loadingCursos = false;
+    },
+  });
+}
+
+cerrarModalCursos() {
+  this.cursosModalOpen = false;
+}
+guardarCursos() {
+  const payload = {
+    _id: this.usuarioSeleccionado._id,
+    cursos: this.usuarioSeleccionado.cursos, // ← array de ids
+  };
+
+  this.usuariosService.actualizarUsuario(payload).subscribe({
+    next: () => {
+      this.cerrarModalCursos();
+      this.cargarUsuarios();
+      Swal.fire('Cursos asignados correctamente', '', 'success');
+    },
+    error: () => {
+      Swal.fire('Error al asignar cursos', '', 'error');
+    },
+  });
+}
+
+cursosDisponibles: any[] = [];
+cursosModalOpen = false;
+loadingCursos = false;
+toggleCurso(cursoId: string, event: Event) {
+  const input = event.target as HTMLInputElement;
+  const checked = input.checked;
+
+  if (!Array.isArray(this.usuarioSeleccionado.cursos)) {
+    this.usuarioSeleccionado.cursos = [];
+  }
+
+  if (checked) {
+    if (!this.usuarioSeleccionado.cursos.includes(cursoId)) {
+      this.usuarioSeleccionado.cursos.push(cursoId);
+    }
+  } else {
+    this.usuarioSeleccionado.cursos =
+      this.usuarioSeleccionado.cursos.filter((id: string) => id !== cursoId);
+  }
+}
+
+formatearNombreCurso(nombre: string): string {
+  if (!nombre) return '';
+  return nombre.replace(/[_-]/g, ' ');
+}
+
+
 }

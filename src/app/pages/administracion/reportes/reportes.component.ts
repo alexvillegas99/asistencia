@@ -9,7 +9,7 @@ import { FormsModule } from '@angular/forms';
 import { AsistenciasService } from '../../../services/asistencias.service';
 import { CursoService } from '../../../services/curso.service';
 
-import { Subject, forkJoin, of } from 'rxjs';
+import { Subject, firstValueFrom, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, distinctUntilChanged } from 'rxjs/operators';
 
 /* =========================
@@ -55,10 +55,7 @@ export class ReportesComponent implements OnInit {
   /**
    * fecha -> "cedula|cursoId" -> { marcas[] }
    */
-  mapAsistencia: Record<
-    string,
-    Record<string, { marcas: string[] }>
-  > = {};
+  mapAsistencia: Record<string, Record<string, { marcas: string[] }>> = {};
 
   estudiantes: Alumno[] = [];
   fechas: string[] = [];
@@ -103,13 +100,13 @@ export class ReportesComponent implements OnInit {
   ========================= */
 
   sortMode: 'nombres' | 'apellidos' = 'nombres';
-onSortModeChange() {
-  this.applyFiltersAndPaginate(false);
-}
+  onSortModeChange() {
+    this.applyFiltersAndPaginate(false);
+  }
 
   constructor(
     private readonly asistenciaService: AsistenciasService,
-    private readonly cursoService: CursoService
+    private readonly cursoService: CursoService,
   ) {}
 
   ngOnInit(): void {
@@ -135,7 +132,11 @@ onSortModeChange() {
     return !this.selectedCursoId && this.searchTerm.trim().length >= 3;
   }
 
-  getCursoDe(est: { cedula: string; cursoId?: string; curso?: string }): string {
+  getCursoDe(est: {
+    cedula: string;
+    cursoId?: string;
+    curso?: string;
+  }): string {
     if (!this.globalMode) return this.selectedCurso?.nombre || '—';
     const cursoId = this.getCursoIdFrom(est);
     const key = this.makeKey(est.cedula, cursoId);
@@ -146,18 +147,17 @@ onSortModeChange() {
      CARGAS
   ========================= */
 
-loadCursos() {
-  this.cursoService.getCursos().subscribe({
-    next: (c) => {
-      this.cursos = (c || []).map((curso: any) => ({
-        ...curso,
-        nombre: (curso.nombre || '').replace(/_/g, ' ')
-      }));
-    },
-    error: () => (this.cursos = []),
-  });
-}
-
+  loadCursos() {
+    this.cursoService.getCursos().subscribe({
+      next: (c) => {
+        this.cursos = (c || []).map((curso: any) => ({
+          ...curso,
+          nombre: (curso.nombre || '').replace(/_/g, ' '),
+        }));
+      },
+      error: () => (this.cursos = []),
+    });
+  }
 
   onCursoChange() {
     if (!this.selectedCursoId) {
@@ -177,12 +177,12 @@ loadCursos() {
         this.asistencias = normalized.map((reg) => ({
           ...reg,
           asistentes: (reg.asistentes || []).filter(
-            (a) => a.cursoId === this.selectedCursoId
+            (a) => a.cursoId === this.selectedCursoId,
           ),
         }));
 
         this.asistencias = this.asistencias.filter(
-          (r) => (r.asistentes || []).length > 0
+          (r) => (r.asistentes || []).length > 0,
         );
 
         this.buildIndex();
@@ -209,53 +209,80 @@ loadCursos() {
      INDEX (CLAVE)
   ========================= */
 
-  buildIndex() {
-    this.mapAsistencia = {};
-    this.maxMarcasPorFecha = {};
+buildIndex() {
 
-    const alumnos = new Map<string, Alumno>();
-    const fechasSet = new Set<string>();
+  this.mapAsistencia = {};
+  this.maxMarcasPorFecha = {};
 
-    for (const reg of this.asistencias) {
-      const fecha = reg.fecha;
-      if (!fecha) continue;
+  const alumnos = new Map<string, Alumno>();
+  const fechasSet = new Set<string>();
 
-      fechasSet.add(fecha);
-      if (!this.mapAsistencia[fecha]) this.mapAsistencia[fecha] = {};
+  for (const reg of this.asistencias) {
+    const fecha = reg.fecha;
+    if (!fecha) {
 
-      for (const a of reg.asistentes || []) {
-        const cursoId = a.cursoId || '';
-        if (!cursoId) continue;
+      continue;
+    }
 
-        const key = this.makeKey(a.cedula, cursoId);
-        const marcas = (a.marcas || []).slice().sort();
+    fechasSet.add(fecha);
 
-        this.mapAsistencia[fecha][key] = { marcas };
+    if (!this.mapAsistencia[fecha]) {
+      this.mapAsistencia[fecha] = {};
+    }
 
-        if (!alumnos.has(key)) {
-          alumnos.set(key, {
-            cedula: a.cedula,
-            nombre: a.nombre || '',
-            cursoId,
-          });
-        }
+
+
+    for (const a of reg.asistentes || []) {
+      const cursoId = String(a.cursoId ?? '').trim();
+
+      if (!cursoId) {
+
+        continue;
+      }
+
+      const key = this.makeKey(a.cedula, cursoId);
+      const marcas = (a.marcas || []).slice().sort();
+
+
+
+      this.mapAsistencia[fecha][key] = { marcas };
+
+      if (!alumnos.has(key)) {
+
+
+        alumnos.set(key, {
+          cedula: a.cedula,
+          nombre: a.nombre || '',
+          cursoId,
+        });
       }
     }
 
-    this.estudiantes = Array.from(alumnos.values());
-    this.fechas = Array.from(fechasSet).sort();
-
-    // 🔑 columnas dinámicas por fecha
-    for (const fecha of this.fechas) {
-      let max = 0;
-      for (const e of this.estudiantes) {
-        const key = this.makeKey(e.cedula, e.cursoId || '');
-        const count = this.mapAsistencia[fecha]?.[key]?.marcas.length || 0;
-        if (count > max) max = count;
-      }
-      this.maxMarcasPorFecha[fecha] = max;
-    }
+    console.groupEnd();
   }
+
+  this.estudiantes = Array.from(alumnos.values());
+  this.fechas = Array.from(fechasSet).sort();
+
+
+  // columnas dinámicas
+  for (const fecha of this.fechas) {
+    let max = 0;
+
+    for (const e of this.estudiantes) {
+      const key = this.makeKey(e.cedula, e.cursoId || '');
+      const count =
+        this.mapAsistencia[fecha]?.[key]?.marcas.length || 0;
+
+      if (count > max) max = count;
+    }
+
+    this.maxMarcasPorFecha[fecha] = max;
+
+  }
+
+}
+
 
   resetIndices() {
     this.mapAsistencia = {};
@@ -274,7 +301,7 @@ loadCursos() {
   getMarcasIndices(fecha: string): number[] {
     return Array.from(
       { length: this.maxMarcasPorFecha[fecha] || 0 },
-      (_, i) => i
+      (_, i) => i,
     );
   }
 
@@ -282,7 +309,7 @@ loadCursos() {
     cedula: string,
     cursoId: string,
     fecha: string,
-    index: number
+    index: number,
   ): string {
     const key = this.makeKey(cedula, cursoId);
     return this.mapAsistencia[fecha]?.[key]?.marcas[index] || '';
@@ -292,7 +319,7 @@ loadCursos() {
     cedula: string,
     cursoId: string,
     fecha: string,
-    index: number
+    index: number,
   ): boolean {
     const key = this.makeKey(cedula, cursoId);
     return !!this.mapAsistencia[fecha]?.[key]?.marcas[index];
@@ -337,8 +364,7 @@ loadCursos() {
       const q = this.searchTerm.toLowerCase().trim();
       arr = arr.filter(
         (e) =>
-          e.cedula.includes(q) ||
-          (e.nombre || '').toLowerCase().includes(q)
+          e.cedula.includes(q) || (e.nombre || '').toLowerCase().includes(q),
       );
     }
 
@@ -362,7 +388,7 @@ loadCursos() {
     let fechas = this.fechas.filter(
       (f) =>
         (!this.filtroFechaInicio || f >= this.filtroFechaInicio) &&
-        (!this.filtroFechaFin || f <= this.filtroFechaFin)
+        (!this.filtroFechaFin || f <= this.filtroFechaFin),
     );
 
     if (this.soloConRegistros) {
@@ -370,7 +396,7 @@ loadCursos() {
         estudiantesCandidatos.some((e) => {
           const key = this.makeKey(e.cedula, e.cursoId || '');
           return (this.mapAsistencia[f]?.[key]?.marcas.length || 0) > 0;
-        })
+        }),
       );
     }
 
@@ -414,59 +440,87 @@ loadCursos() {
   ========================= */
 
 async exportarXls() {
+
   if (!this.fechasFiltradas.length) return;
   this.downloading = true;
 
   try {
+
     const fechaDescarga = new Date().toISOString().split('T')[0];
 
     const curso = this.cursos.find((c) => c._id === this.selectedCursoId);
     const nombreCurso = curso
       ? curso.nombre
       : this.globalMode
-      ? 'Global'
-      : 'Curso';
+        ? 'Global'
+        : 'Curso';
 
     const estudiantesExport = this.filtrarEstudiantes();
 
-    /* =========================
-       HEADERS
-       ========================= */
+    /* =====================================================
+       VALIDAR SI ES UN SOLO ESTUDIANTE
+    ===================================================== */
+
+    const cedulasUnicas = [...new Set(estudiantesExport.map(e => e.cedula))];
+    let datosJustificados: any[] = [];
+
+    const esUnSoloEstudiante = cedulasUnicas.length === 1;
+
+    if (esUnSoloEstudiante) {
+
+      const cedula = cedulasUnicas[0];
+
+      const peticiones = estudiantesExport.map((est: any) =>
+        this.asistenciaService
+          .getJustificadasPorCedula(cedula, est.cursoId)
+      );
+
+      datosJustificados = await firstValueFrom(forkJoin(peticiones));
+    }
+
+    /* =====================================================
+       HEADERS (NO SE TOCA TU FORMATO ORIGINAL)
+    ===================================================== */
 
     const headerRow1: any[] = this.globalMode
       ? ['Curso', 'Cédula', 'Nombre']
       : ['Cédula', 'Nombre'];
 
-    const headerRow2: any[] = this.globalMode
-      ? ['', '', '']
-      : ['', ''];
+    const headerRow2: any[] = this.globalMode ? ['', '', ''] : ['', ''];
 
     for (const fecha of this.fechasFiltradas) {
+
       const max = this.maxMarcasPorFecha[fecha] || 1;
 
-      // fila 1: fecha con colspan lógico
       for (let i = 0; i < max; i++) {
         headerRow1.push(fecha);
       }
 
-      // fila 2: Marca 1..N
       for (let i = 0; i < max; i++) {
         headerRow2.push(`Marca ${i + 1}`);
       }
     }
 
-    /* =========================
-       DATA
-       ========================= */
+    /* =====================================================
+       DATA ORIGINAL (CON MARCACIONES)
+    ===================================================== */
 
-    const data = estudiantesExport.map((est) => {
+    const data: any[] = [];
+
+    for (const est of estudiantesExport) {
+
       const row: any[] = this.globalMode
-        ? [this.getCursoDe(est), est.cedula, this.getNombreVisible(est.nombre)]
+        ? [
+            this.getCursoDe(est),
+            est.cedula,
+            this.getNombreVisible(est.nombre),
+          ]
         : [est.cedula, this.getNombreVisible(est.nombre)];
 
       const cursoId = est.cursoId || this.selectedCursoId || '';
 
       for (const fecha of this.fechasFiltradas) {
+
         const marcas = this.getMarcas(est.cedula, cursoId, fecha);
         const max = this.maxMarcasPorFecha[fecha] || 1;
 
@@ -475,47 +529,87 @@ async exportarXls() {
         }
       }
 
-      return row;
-    });
-
-    /* =========================
-       SHEET
-       ========================= */
-
-    const ws = XLSX.utils.aoa_to_sheet([
-      headerRow1,
-      headerRow2,
-      ...data,
-    ]);
-
-    /* =========================
-       COL WIDTHS
-       ========================= */
-
-    const fixedCols = this.globalMode ? 3 : 2;
-    const cols: any[] = [];
-
-    for (let i = 0; i < fixedCols; i++) {
-      cols.push({ wpx: i === 2 ? 220 : 140 });
+      data.push(row);
     }
 
-    for (const fecha of this.fechasFiltradas) {
-      const max = this.maxMarcasPorFecha[fecha] || 1;
-      for (let i = 0; i < max; i++) {
-        cols.push({ wpx: 110 });
+    /* =====================================================
+       CREAR SHEET PRINCIPAL
+    ===================================================== */
+
+    const ws = XLSX.utils.aoa_to_sheet([headerRow1, headerRow2, ...data]);
+
+    /* =====================================================
+       TABLA DE FALTAS AL FINAL (SOLO 1 ESTUDIANTE)
+    ===================================================== */
+
+    if (esUnSoloEstudiante && datosJustificados.length) {
+
+      let filaInicio = headerRow1.length + data.length + 3;
+
+      // Header nueva tabla
+      XLSX.utils.sheet_add_aoa(ws, [
+        ['Curso', 'Fecha', 'Estado', 'Observación', 'JustificadaPor']
+      ], {
+        origin: { r: filaInicio, c: 0 }
+      });
+
+      filaInicio++;
+
+      const filasFaltas: any[] = [];
+
+      for (const info of datosJustificados) {
+
+        // Justificadas
+        for (const f of info.faltas.faltasJustificadas) {
+          filasFaltas.push([
+            info.curso.nombre,
+            f.fecha,
+            'Justificada',
+            f.observacion ?? '',
+            f.justificadaPor ?? ''
+          ]);
+        }
+
+        // No justificadas
+        for (const fecha of info.faltas.faltasNoJustificadas) {
+          filasFaltas.push([
+            info.curso.nombre,
+            fecha,
+            'No Justificada',
+            '',
+            ''
+          ]);
+        }
       }
+
+      if (filasFaltas.length) {
+        XLSX.utils.sheet_add_aoa(ws, filasFaltas, {
+          origin: { r: filaInicio, c: 0 }
+        });
+      }
+    }
+
+    /* =====================================================
+       COL WIDTHS
+    ===================================================== */
+
+    const cols: any[] = [];
+
+    for (let i = 0; i < headerRow1.length; i++) {
+      cols.push({ wpx: i === 2 ? 220 : 140 });
     }
 
     ws['!cols'] = cols;
 
-    /* =========================
-       MERGES (fechas)
-       ========================= */
+    /* =====================================================
+       MERGES DE FECHAS (COMO LO TENÍAS)
+    ===================================================== */
 
-    let colIndex = fixedCols;
+    let colIndex = this.globalMode ? 3 : 2;
     ws['!merges'] = [];
 
     for (const fecha of this.fechasFiltradas) {
+
       const max = this.maxMarcasPorFecha[fecha] || 1;
 
       if (max > 1) {
@@ -528,9 +622,9 @@ async exportarXls() {
       colIndex += max;
     }
 
-    /* =========================
+    /* =====================================================
        EXPORT
-       ========================= */
+    ===================================================== */
 
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, ws, 'Asistencias');
@@ -542,37 +636,35 @@ async exportarXls() {
 
     saveAs(
       new Blob([buf], {
-        type:
-          'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
       }),
-      `Asistencias-${nombreCurso}-${fechaDescarga}.xlsx`
+      `Asistencias-${nombreCurso}-${fechaDescarga}.xlsx`,
     );
+
   } finally {
     this.downloading = false;
   }
 }
-getMarcas(
-  cedula: string,
-  cursoId: string,
-  fecha: string
-): string[] {
-  const key = this.makeKey(cedula, cursoId);
-  const marcas = this.mapAsistencia[fecha]?.[key]?.marcas;
-  return Array.isArray(marcas) ? marcas : [];
-}
+
+
+  getMarcas(cedula: string, cursoId: string, fecha: string): string[] {
+    const key = this.makeKey(cedula, cursoId);
+    const marcas = this.mapAsistencia[fecha]?.[key]?.marcas;
+    return Array.isArray(marcas) ? marcas : [];
+  }
 async exportarPdf() {
+
   if (!this.fechasFiltradas.length) return;
   this.downloading = true;
 
   try {
+
     const fechaDescarga = new Date().toISOString().split('T')[0];
 
-    const curso = this.cursos.find(c => c._id === this.selectedCursoId);
+    const curso = this.cursos.find((c) => c._id === this.selectedCursoId);
     const nombreCurso = curso
       ? curso.nombre
-      : this.globalMode
-      ? 'Global'
-      : 'Curso';
+      : this.globalMode ? 'Global' : 'Curso';
 
     const estudiantesExport = this.filtrarEstudiantes();
 
@@ -582,47 +674,56 @@ async exportarPdf() {
       format: 'a4',
     });
 
-    /* ================= TITULO PRINCIPAL ================= */
 
-    doc.setFontSize(12);
-    doc.text('Reporte de Asistencias', 20, 30);
 
-    doc.setFontSize(10);
-    doc.text(`Curso: ${nombreCurso}`, 20, 46);
+    /* =======================================================
+       HEADER PRINCIPAL
+    ======================================================= */
 
-    let currentY = 70;
+    doc.setFontSize(16);
+    doc.setTextColor(76, 44, 112); // #4C2C70
+    doc.text('Reporte de Asistencias', 40, 40);
 
-    /* ================= UNA TABLA POR FECHA (SIN addPage) ================= */
+    doc.setFontSize(11);
+    doc.setTextColor(0);
+    doc.text(`Curso: ${nombreCurso}`, 40, 58);
+
+    let currentY = 90;
+
+    /* =======================================================
+       1️⃣ TABLAS POR FECHA
+    ======================================================= */
 
     for (const fecha of this.fechasFiltradas) {
+
       const max = this.maxMarcasPorFecha[fecha] || 1;
 
-      /* -------- subtitulo por fecha -------- */
+      doc.setFontSize(11);
+      doc.setTextColor(76, 44, 112);
+      doc.text(`Fecha: ${fecha}`, 40, currentY);
+      currentY += 14;
 
-      doc.setFontSize(10);
-      doc.text(`Fecha: ${fecha}`, 20, currentY);
-      currentY += 10;
-
-      /* ================= HEADERS ================= */
+      doc.setTextColor(0);
 
       const headerRow1: string[] = this.globalMode
         ? ['Curso', 'Cédula', 'Nombre']
         : ['Cédula', 'Nombre'];
 
-      const headerRow2: string[] = this.globalMode
-        ? ['', '', '']
-        : ['', ''];
+      const headerRow2: string[] = this.globalMode ? ['', '', ''] : ['', ''];
 
       for (let i = 0; i < max; i++) {
         headerRow1.push(fecha);
         headerRow2.push(`Marca ${i + 1}`);
       }
 
-      /* ================= BODY ================= */
+      const body = estudiantesExport.map((est) => {
 
-      const body = estudiantesExport.map(est => {
         const row = this.globalMode
-          ? [this.getCursoDe(est), est.cedula, this.getNombreVisible(est.nombre)]
+          ? [
+              this.getCursoDe(est),
+              est.cedula,
+              this.getNombreVisible(est.nombre),
+            ]
           : [est.cedula, this.getNombreVisible(est.nombre)];
 
         const cursoId = est.cursoId || this.selectedCursoId || '';
@@ -635,8 +736,6 @@ async exportarPdf() {
         return row;
       });
 
-      /* ================= TABLE ================= */
-
       (doc as any).autoTable({
         head: [headerRow1, headerRow2],
         body,
@@ -644,23 +743,110 @@ async exportarPdf() {
         theme: 'grid',
         styles: {
           fontSize: 8,
-          cellPadding: 3,
-          halign: 'center',
-          valign: 'middle',
+          lineColor: [220, 220, 220],
+          lineWidth: 0.3,
         },
         headStyles: {
-          fillColor: [240, 240, 240],
-          textColor: 20,
-          fontStyle: 'bold',
+          fillColor: [76, 44, 112], // #4C2C70
+          textColor: 255,
         },
-        margin: { left: 20, right: 20 },
+        margin: { left: 40, right: 40 },
       });
 
-      // 🔴 posicionar siguiente bloque debajo
       currentY = (doc as any).lastAutoTable.finalY + 25;
     }
 
+    /* =======================================================
+       2️⃣ RESUMEN FINAL
+    ======================================================= */
+
+    for (const est of estudiantesExport) {
+
+      const cursoId = est.cursoId || this.selectedCursoId || '';
+
+      const resumen: any = await firstValueFrom(
+        this.asistenciaService.getJustificadasPorCedula(
+          est.cedula,
+          cursoId,
+        )
+      );
+
+      if (!resumen?.resumen) continue;
+
+      doc.setFontSize(12);
+      doc.setTextColor(76, 44, 112);
+      doc.text(
+        `Resumen ${est.nombre} (${est.cedula})`,
+        40,
+        currentY,
+      );
+      currentY += 15;
+
+      doc.setTextColor(0);
+
+      const resumenBody = [
+        ['Total Asistencias', resumen.resumen.totalAsistenciasAcumuladas],
+        ['Total Faltas', resumen.resumen.totalFaltas],
+        ['Justificadas', resumen.resumen.totalJustificadas],
+        ['No Justificadas', resumen.resumen.totalNoJustificadas],
+        ['% Asistencia', `${resumen.resumen.porcentajeAsistencia}%`],
+      ];
+
+      (doc as any).autoTable({
+        body: resumenBody,
+        startY: currentY,
+        theme: 'grid',
+        styles: { fontSize: 9 },
+        margin: { left: 60, right: 60 },
+      });
+
+      currentY = (doc as any).lastAutoTable.finalY + 15;
+
+      const faltasBody = [];
+
+      for (const j of (resumen.faltas?.faltasJustificadas ?? [])) {
+        faltasBody.push([
+          j.fecha,
+          'Justificada',
+          j.observacion ?? '',
+          j.justificadaPor ?? '',
+        ]);
+      }
+
+      for (const f of (resumen.faltas?.faltasNoJustificadas ?? [])) {
+        faltasBody.push([
+          f,
+          'No Justificada',
+          '',
+          '',
+        ]);
+      }
+
+      if (faltasBody.length) {
+
+        (doc as any).autoTable({
+          head: [['Fecha', 'Estado', 'Observación', 'Justificada Por']],
+          body: faltasBody,
+          startY: currentY,
+          theme: 'grid',
+          styles: {
+            fontSize: 8,
+            lineColor: [220, 220, 220],
+            lineWidth: 0.3,
+          },
+          headStyles: {
+            fillColor: [76, 44, 112],
+            textColor: 255,
+          },
+          margin: { left: 60, right: 60 },
+        });
+
+        currentY = (doc as any).lastAutoTable.finalY + 25;
+      }
+    }
+
     doc.save(`Asistencias-${nombreCurso}-${fechaDescarga}.pdf`);
+
   } finally {
     this.downloading = false;
   }
@@ -669,71 +855,135 @@ async exportarPdf() {
 
 
 
-
-
   /* =========================
      BÚSQUEDA GLOBAL
   ========================= */
 
-  private buscarGlobal() {
-    this.loading = true;
-    const cursos = this.cursos || [];
+private buscarGlobal() {
 
-    const peticiones = cursos.map((c) =>
-      this.asistenciaService.getAsistenciasV2(c._id).pipe(
-        catchError(() => of([] as AsistenciaRegistro[]))
-      )
-    );
 
-    forkJoin(peticiones).subscribe({
-      next: (listas) => {
-        const term = this.searchTerm.toLowerCase().trim();
-        const combined: AsistenciaRegistro[] = [];
+  this.loading = true;
+  const cursos = this.cursos || [];
 
-        this.cursoNombrePorKey = {};
+  const peticiones = cursos.map((c) =>
+    this.asistenciaService.getAsistenciasV2(c._id).pipe(
+      catchError((err) => {
 
-        listas.forEach((regs, idx) => {
-          const curso = cursos[idx];
-          const cursoId = curso?._id || '';
-          const nombreCurso = curso?.nombre || '';
+        return of([] as AsistenciaRegistro[]);
+      }),
+    ),
+  );
 
-          (regs as AsistenciaRegistro[]).forEach((reg) => {
-            const asistentesFiltrados = (reg.asistentes || [])
-              .filter((a: any) => {
-                const matchPersona =
-                  (a.cedula || '').includes(term) ||
-                  (a.nombre || '').toLowerCase().includes(term);
-                const realCursoId = String(a.cursoId ?? a.curso ?? '').trim();
-                return matchPersona && realCursoId === cursoId;
-              })
-              .map((a: any) => ({
+  forkJoin(peticiones).subscribe({
+    next: (listas) => {
+      const term = this.searchTerm.toLowerCase().trim();
+      const combined: AsistenciaRegistro[] = [];
+
+      this.cursoNombrePorKey = {};
+
+      listas.forEach((regs, idx) => {
+        const curso = cursos[idx];
+        const cursoId = String(curso?._id || '').trim();
+        const nombreCurso = curso?.nombre || '';
+
+
+
+        (regs as AsistenciaRegistro[]).forEach((reg) => {
+
+
+          (reg.asistentes || []).forEach((a: any) => {
+            const rawCursoId = a.cursoId;
+            const rawCurso = a.curso;
+
+            const realCursoId = String(a.cursoId ?? a.curso ?? '').trim();
+
+
+
+            const matchPersona =
+              (a.cedula || '').includes(term) ||
+              (a.nombre || '').toLowerCase().includes(term);
+
+            const matchCurso = realCursoId === cursoId;
+
+
+            if (matchPersona && matchCurso) {
+              console.log('✅ MATCH FINAL');
+            }
+
+
+          });
+
+          const asistentesFiltrados = (reg.asistentes || [])
+            .filter((a: any) => {
+              const realCursoId = String(a.cursoId ?? a.curso ?? '').trim();
+
+              const matchPersona =
+                (a.cedula || '').includes(term) ||
+                (a.nombre || '').toLowerCase().includes(term);
+
+              const matchCurso = realCursoId === cursoId;
+
+              return matchPersona && matchCurso;
+            })
+            .map((a: any) => {
+              const normalizedCursoId = String(
+                a.cursoId ?? a.curso ?? '',
+              ).trim();
+
+
+
+              return {
                 cedula: a.cedula,
                 nombre: a.nombre || '',
-                cursoId: a.cursoId,
+                cursoId: normalizedCursoId, // 🔥 AQUÍ forzamos correcto
                 marcas: (a.marcas || []).slice().sort(),
-              }));
+              };
+            });
 
-            if (asistentesFiltrados.length) {
-              for (const a of asistentesFiltrados) {
-                const key = this.makeKey(a.cedula, a.cursoId);
-                this.cursoNombrePorKey[key] = nombreCurso;
-              }
-              combined.push({ fecha: reg.fecha, asistentes: asistentesFiltrados });
+          if (asistentesFiltrados.length) {
+
+
+            for (const a of asistentesFiltrados) {
+              const key = this.makeKey(a.cedula, a.cursoId);
+              this.cursoNombrePorKey[key] = nombreCurso;
             }
-          });
+
+            combined.push({
+              fecha: reg.fecha,
+              asistentes: asistentesFiltrados,
+            });
+          }
+
+          console.groupEnd();
         });
 
-        this.selectedCurso = null;
-        this.selectedCursoId = '';
-        this.asistencias = combined;
+        console.groupEnd();
+      });
 
-        this.buildIndex();
-        this.applyFiltersAndPaginate(true);
-      },
-      error: () => this.resetIndices(),
-      complete: () => (this.loading = false),
-    });
-  }
+
+
+      this.selectedCurso = null;
+      this.selectedCursoId = '';
+      this.asistencias = combined;
+
+      this.buildIndex();
+
+
+      this.applyFiltersAndPaginate(true);
+
+      console.groupEnd();
+    },
+    error: (err) => {
+
+      this.resetIndices();
+    },
+    complete: () => {
+      this.loading = false;
+
+    },
+  });
+}
+
 
   /* =========================
      ORDEN APELLIDOS
@@ -749,7 +999,20 @@ async exportarPdf() {
   }
 
   private readonly _oneParticles = new Set([
-    'de', 'del', 'la', 'las', 'los', 'van', 'von', 'da', 'di', 'do', 'dos', 'du', 'bin', 'al'
+    'de',
+    'del',
+    'la',
+    'las',
+    'los',
+    'van',
+    'von',
+    'da',
+    'di',
+    'do',
+    'dos',
+    'du',
+    'bin',
+    'al',
   ]);
 
   private readonly _twoParticles = new Set(['de la', 'de las', 'de los']);
@@ -784,7 +1047,11 @@ async exportarPdf() {
     };
   }
 
-  private surnameKeyForSort(fullName: string): { k1: string; k2: string; k3: string } {
+  private surnameKeyForSort(fullName: string): {
+    k1: string;
+    k2: string;
+    k3: string;
+  } {
     const { first, s1, s2 } = this.splitName(fullName);
     return { k1: this.norm(s1), k2: this.norm(s2), k3: this.norm(first) };
   }
@@ -803,6 +1070,4 @@ async exportarPdf() {
       this.applyFiltersAndPaginate(false);
     }
   }
-
-
 }

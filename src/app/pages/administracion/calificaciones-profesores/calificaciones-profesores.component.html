@@ -1,0 +1,290 @@
+<div class="max-w-7xl mx-auto p-6 space-y-6">
+  <!-- ================= LISTADO EVALUACIONES ================= -->
+  @if (vista === "listado") {
+    <div
+      class="bg-white p-4 rounded-xl shadow mb-6 flex justify-between items-center gap-4"
+    >
+      <button
+        class="px-4 py-2 bg-indigo-600 text-white rounded"
+        (click)="abrirModalNueva()"
+      >
+        Nueva Evaluación
+      </button>
+    </div>
+
+    <div class="grid md:grid-cols-3 gap-4 mt-6">
+      @for (e of evaluaciones; track e._id) {
+        <div class="bg-white p-4 rounded-xl shadow border space-y-2">
+          <div class="flex justify-between items-center">
+            <h3 class="font-semibold">{{ e.nombre }}</h3>
+            <span
+              class="text-xs px-2 py-1 rounded"
+              [ngClass]="
+                e.activa
+                  ? 'bg-green-100 text-green-700'
+                  : 'bg-gray-200 text-gray-600'
+              "
+            >
+              {{ e.activa ? "Activa" : "Inactiva" }}
+            </span>
+          </div>
+
+          <p class="text-xs text-gray-500">
+            {{ e.fechaInicio | date }} - {{ e.fechaFin | date }}
+          </p>
+
+          <p class="text-sm text-gray-600">
+            {{ e.observacion }}
+          </p>
+
+          <div class="flex gap-2 pt-2">
+            <button
+              class="px-3 py-1 bg-indigo-600 text-white text-xs rounded"
+              (click)="entrarEvaluacion(e)"
+            >
+              Ver
+            </button>
+
+            <button
+              class="px-3 py-1 bg-amber-500 text-white text-xs rounded"
+              (click)="abrirModalEditar(e)"
+            >
+              Editar
+            </button>
+          </div>
+        </div>
+      }
+    </div>
+  }
+
+  <!-- ================= DETALLE ================= -->
+  @if (vista === "detalle") {
+    <div class="flex justify-between items-center">
+      <button
+        class="px-4 py-2 bg-gray-600 text-white rounded"
+        (click)="volver()"
+      >
+        Volver
+      </button>
+
+      <button
+        class="px-4 py-2 bg-emerald-600 text-white rounded"
+        (click)="descargarExcel()"
+      >
+        Descargar
+      </button>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow mt-4 space-y-3">
+      <h2 class="text-lg font-semibold">
+        {{ evaluacionSeleccionada.nombre }}
+      </h2>
+
+      <div class="grid md:grid-cols-3 gap-3">
+        <!-- Curso (SELECT) -->
+        <select class="border rounded px-3 py-2" [(ngModel)]="filtroCurso">
+          <option value="">Todos los cursos</option>
+          @for (c of cursosUnicos; track c) {
+            <option [value]="c">{{ c }}</option>
+          }
+        </select>
+
+        <!-- Estudiante (INPUT normal) -->
+        <input
+          type="text"
+          placeholder="Filtrar por Estudiante"
+          class="border rounded px-3 py-2"
+          [(ngModel)]="filtroEstudiante"
+        />
+
+        <!-- Profesor (SELECT) -->
+        <select class="border rounded px-3 py-2" [(ngModel)]="filtroProfesor">
+          <option value="">Todos los profesores</option>
+          @for (p of profesoresUnicos; track p) {
+            <option [value]="p">{{ p }}</option>
+          }
+        </select>
+      </div>
+
+      <table class="w-full text-sm mt-4">
+        <thead>
+          <tr class="border-b text-left">
+            <th>Estudiante</th>
+            <th>Cédula</th>
+            <th>Nota</th>
+            <th>Profesor</th>
+            <th>Curso</th>
+            <th>Observación</th>
+            <th>Fecha</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (c of calificacionesPaginadas; track c._id) {
+            <tr class="border-b">
+              <td>{{ c.estudianteNombre }}</td>
+              <td>{{ c.estudianteCedula }}</td>
+              <td>{{ c.calificacion }}</td>
+              <td>{{ c.profesorNombre }}</td>
+              <td>{{ c.cursoNombre }}</td>
+              <td>{{ c.observacion }}</td>
+              <td>{{ c.fecha | date }}</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      <div
+        class="flex flex-col md:flex-row justify-between items-center gap-4 mt-4"
+      >
+        <!-- Selector cantidad -->
+        <div class="flex items-center gap-2">
+          <span class="text-sm text-gray-600">Mostrar</span>
+          <select
+            class="border rounded px-2 py-1"
+            [(ngModel)]="itemsPorPagina"
+            (change)="cambiarItemsPorPagina()"
+          >
+            @for (op of opcionesPorPagina; track op) {
+              <option [value]="op">{{ op }}</option>
+            }
+          </select>
+          <span class="text-sm text-gray-600">registros</span>
+        </div>
+
+        <!-- Navegación -->
+        <div class="flex items-center gap-2">
+          <button
+            class="px-3 py-1 bg-gray-200 rounded"
+            (click)="cambiarPagina(paginaActual - 1)"
+            [disabled]="paginaActual === 1"
+          >
+            Anterior
+          </button>
+
+          <span class="text-sm">
+            Página {{ paginaActual }} de {{ totalPaginas }}
+          </span>
+
+          <button
+            class="px-3 py-1 bg-gray-200 rounded"
+            (click)="cambiarPagina(paginaActual + 1)"
+            [disabled]="paginaActual === totalPaginas"
+          >
+            Siguiente
+          </button>
+        </div>
+      </div>
+    <div class="grid md:grid-cols-2 gap-6">
+
+    <div class="bg-white p-4 rounded-xl shadow">
+      <h3 class="font-semibold mb-3">Promedio por Curso</h3>
+      <canvas #chartCursoCanvas></canvas>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow">
+      <h3 class="font-semibold mb-3">Promedio por Profesor</h3>
+      <canvas #chartProfesorCanvas></canvas>
+    </div>
+
+    <div class="bg-white p-4 rounded-xl shadow">
+      <h3 class="font-semibold mb-3">Aprobados vs Reprobados</h3>
+      <canvas #chartPastelCanvas></canvas>
+    </div>
+
+  </div>
+
+
+    </div>
+  }
+</div>
+@if (modalEvaluacionOpen) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div
+      class="fixed inset-0 bg-black/40"
+      (click)="cerrarModalEvaluacion()"
+    ></div>
+
+    <div
+      class="relative z-10 w-full max-w-md bg-white rounded-2xl shadow-xl p-6 space-y-5"
+    >
+      <h2 class="text-lg font-semibold text-gray-800">
+        {{ nuevaEvaluacion._id ? "Editar Evaluación" : "Nueva Evaluación" }}
+      </h2>
+
+      <!-- Nombre -->
+      <div class="space-y-1">
+        <label class="text-sm font-medium text-gray-700">
+          Nombre <span class="text-red-500">*</span>
+        </label>
+        <input
+          type="text"
+          class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          [(ngModel)]="nuevaEvaluacion.nombre"
+        />
+      </div>
+
+      <!-- Fechas -->
+      <div class="grid grid-cols-2 gap-4">
+        <div class="space-y-1">
+          <label class="text-sm font-medium text-gray-700">
+            Fecha Inicio <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="date"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            [(ngModel)]="nuevaEvaluacion.fechaInicio"
+          />
+        </div>
+
+        <div class="space-y-1">
+          <label class="text-sm font-medium text-gray-700">
+            Fecha Fin <span class="text-red-500">*</span>
+          </label>
+          <input
+            type="date"
+            class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+            [(ngModel)]="nuevaEvaluacion.fechaFin"
+          />
+        </div>
+      </div>
+
+      <!-- Observación -->
+      <div class="space-y-1">
+        <label class="text-sm font-medium text-gray-700"> Observación </label>
+        <textarea
+          rows="3"
+          class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          [(ngModel)]="nuevaEvaluacion.observacion"
+        ></textarea>
+      </div>
+
+      <!-- Estado -->
+      <div class="space-y-1">
+        <label class="text-sm font-medium text-gray-700"> Estado </label>
+        <select
+          class="w-full border rounded-lg px-3 py-2 focus:ring-2 focus:ring-indigo-500 focus:outline-none"
+          [(ngModel)]="nuevaEvaluacion.activa"
+        >
+          <option [ngValue]="true">Activa</option>
+          <option [ngValue]="false">Inactiva</option>
+        </select>
+      </div>
+
+      <!-- Acciones -->
+      <div class="flex justify-end gap-3 pt-4 border-t">
+        <button
+          class="px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition"
+          (click)="cerrarModalEvaluacion()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          class="px-4 py-2 bg-emerald-600 text-white rounded-lg hover:bg-emerald-700 transition"
+          (click)="guardarEvaluacion()"
+        >
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}

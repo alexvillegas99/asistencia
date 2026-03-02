@@ -18,13 +18,52 @@
         class="w-full sm:w-64 rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
       />
       <!-- NUEVO: filtro por curso -->
-      <select
-        [(ngModel)]="filtroCurso"
-        class="rounded-xl border border-slate-300 px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+     <div class="relative w-64">
+  <!-- Trigger -->
+  <button
+    type="button"
+    (click)="toggleCursoDropdown()"
+    class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm text-left bg-white focus:outline-none focus:ring-2 focus:ring-slate-400"
+  >
+    {{ nombreCursoSeleccionado }}
+  </button>
+
+  <!-- Dropdown -->
+  <div
+    *ngIf="dropdownCursoAbierto"
+    class="absolute z-50 mt-2 w-full rounded-xl border border-slate-200 bg-white shadow-lg"
+  >
+    <!-- Buscador -->
+    <div class="p-2 border-b border-slate-100">
+      <input
+        type="text"
+        [(ngModel)]="searchCurso"
+        placeholder="Buscar curso..."
+        class="w-full rounded-lg border border-slate-300 px-2 py-1 text-sm focus:outline-none focus:ring-2 focus:ring-slate-400"
+      />
+    </div>
+
+    <!-- Opciones -->
+    <div class="max-h-60 overflow-y-auto">
+      <button
+        type="button"
+        (click)="selectCurso('TODOS')"
+        class="w-full text-left px-3 py-2 text-sm hover:bg-slate-100"
       >
-        <option value="TODOS">Todos los cursos</option>
-        <option *ngFor="let c of cursos" [value]="c._id">{{ c.nombre }}</option>
-      </select>
+        Todos los cursos
+      </button>
+
+      <button
+        *ngFor="let c of cursosFiltrados"
+        type="button"
+        (click)="selectCurso(c._id)"
+        class="w-full text-left px-3 py-2 text-sm hover:bg-slate-100"
+      >
+        {{ c.nombre }}
+      </button>
+    </div>
+  </div>
+</div>
 
       <select
         [(ngModel)]="filtroEtapa"

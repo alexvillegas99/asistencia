@@ -3,14 +3,27 @@
   <div class="mb-6 flex items-center justify-between">
     <div>
       <h2 class="text-2xl font-bold text-gray-900">Gestión de Usuarios</h2>
-      <p class="text-sm text-gray-600">Crea, edita y administra los accesos del sistema.</p>
+      <p class="text-sm text-gray-600">
+        Crea, edita y administra los accesos del sistema.
+      </p>
     </div>
 
     <button
       class="inline-flex items-center gap-2 rounded-lg bg-indigo-600 px-4 py-2 text-white shadow hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-      (click)="abrirModal()">
-      <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"></path>
+      (click)="abrirModal()"
+    >
+      <svg
+        class="h-5 w-5"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="2"
+        viewBox="0 0 24 24"
+      >
+        <path
+          stroke-linecap="round"
+          stroke-linejoin="round"
+          d="M12 4v16m8-8H4"
+        ></path>
       </svg>
       Crear Usuario
     </button>
@@ -22,11 +35,13 @@
       type="text"
       class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 placeholder-gray-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
       placeholder="Buscar por nombre…"
-      [(ngModel)]="filtroNombre" />
+      [(ngModel)]="filtroNombre"
+    />
 
     <select
       class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
-      [(ngModel)]="filtroRol">
+      [(ngModel)]="filtroRol"
+    >
       <option value="">Todos los roles</option>
       <option value="ADMIN">Admin</option>
       <option value="PROFESOR">Profesor</option>
@@ -36,14 +51,32 @@
   </div>
 
   <!-- Tabla -->
-  <div class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm">
+  <div
+    class="overflow-x-auto rounded-xl border border-gray-200 bg-white shadow-sm"
+  >
     <table class="min-w-full divide-y divide-gray-200">
       <thead class="bg-gray-50">
         <tr>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Nombre</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Email</th>
-          <th class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600">Rol</th>
-          <th class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600">Acciones</th>
+          <th
+            class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600"
+          >
+            Nombre
+          </th>
+          <th
+            class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600"
+          >
+            Email
+          </th>
+          <th
+            class="px-4 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-600"
+          >
+            Rol
+          </th>
+          <th
+            class="px-4 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-600"
+          >
+            Acciones
+          </th>
         </tr>
       </thead>
       <tbody class="divide-y divide-gray-100">
@@ -57,8 +90,9 @@
                 'bg-indigo-100 text-indigo-700': usuario.rol === 'ADMIN',
                 'bg-emerald-100 text-emerald-700': usuario.rol === 'PROFESOR',
                 'bg-amber-100 text-amber-800': usuario.rol === 'ASESOR',
-                'bg-fuchsia-100 text-fuchsia-700': usuario.rol === 'PSICOLOGO'
-              }">
+                'bg-fuchsia-100 text-fuchsia-700': usuario.rol === 'PSICOLOGO',
+              }"
+            >
               {{ usuario.rol }}
             </span>
           </td>
@@ -66,27 +100,37 @@
             <div class="flex items-center justify-end gap-2">
               <button
                 class="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-medium text-white hover:bg-amber-600 focus:outline-none focus:ring-2 focus:ring-amber-400"
-                (click)="abrirModal(usuario)">
+                (click)="abrirModal(usuario)"
+              >
                 Editar
               </button>
 
               <button
                 class="rounded-lg bg-rose-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-rose-700 focus:outline-none focus:ring-2 focus:ring-rose-400"
-                (click)="eliminarUsuario(usuario._id)">
+                (click)="eliminarUsuario(usuario._id)"
+              >
                 Eliminar
               </button>
 
               <button
                 class="rounded-lg bg-slate-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-slate-700 focus:outline-none focus:ring-2 focus:ring-slate-400"
-                (click)="abrirModalPassword(usuario)">
+                (click)="abrirModalPassword(usuario)"
+              >
                 Cambiar Contraseña
               </button>
 
-              <button
+              <!--  <button
                 *ngIf="usuario.rol === 'PROFESOR'"
                 class="rounded-lg bg-sky-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-400"
                 (click)="generarCodigo(usuario)">
                 Generar Código
+              </button> -->
+              <button
+                class="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-medium text-white hover:bg-indigo-700"
+                (click)="abrirModalCursos(usuario)"
+
+              >
+                Asignar Cursos
               </button>
             </div>
           </td>
@@ -106,62 +150,88 @@
   <div
     *ngIf="userModalOpen"
     class="fixed inset-0 z-50 flex items-center justify-center p-4"
-    (keydown.escape)="cerrarModal()">
+    (keydown.escape)="cerrarModal()"
+  >
     <div class="fixed inset-0 bg-black/40" (click)="cerrarModal()"></div>
 
-    <div class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-lg">
+    <div
+      class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-lg"
+    >
       <div class="mb-4 flex items-center justify-between">
         <h5 class="text-lg font-semibold text-gray-900">
-          {{ isEditing ? 'Editar Usuario' : 'Crear Usuario' }}
+          {{ isEditing ? "Editar Usuario" : "Crear Usuario" }}
         </h5>
         <button
           class="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-          (click)="cerrarModal()">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          (click)="cerrarModal()"
+        >
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
       </div>
 
       <form (ngSubmit)="guardarUsuario()" class="space-y-3">
         <div>
-          <label class="mb-1 block text-sm font-medium text-gray-700">Nombre</label>
+          <label class="mb-1 block text-sm font-medium text-gray-700"
+            >Nombre</label
+          >
           <input
             type="text"
             class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             [(ngModel)]="usuarioSeleccionado!.nombre"
             name="nombre"
-            required />
+            required
+          />
         </div>
 
         <div>
-          <label class="mb-1 block text-sm font-medium text-gray-700">Email</label>
+          <label class="mb-1 block text-sm font-medium text-gray-700"
+            >Email</label
+          >
           <input
             type="email"
             class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             [(ngModel)]="usuarioSeleccionado!.email"
             name="email"
-            required />
+            required
+          />
         </div>
 
         @if (!isEditing) {
           <div>
-            <label class="mb-1 block text-sm font-medium text-gray-700">Contraseña</label>
+            <label class="mb-1 block text-sm font-medium text-gray-700"
+              >Contraseña</label
+            >
             <input
               type="password"
               class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
               [(ngModel)]="usuarioSeleccionado!.password"
               name="password"
-              required />
+              required
+            />
           </div>
         }
 
         <div>
-          <label class="mb-1 block text-sm font-medium text-gray-700">Rol</label>
+          <label class="mb-1 block text-sm font-medium text-gray-700"
+            >Rol</label
+          >
           <select
             class="w-full rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
             [(ngModel)]="usuarioSeleccionado!.rol"
-            name="rol">
+            name="rol"
+          >
             <option value="ADMIN">Admin</option>
             <option value="PROFESOR">Profesor</option>
             <option value="ASESOR">Asesor</option>
@@ -173,12 +243,14 @@
           <button
             type="button"
             class="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm text-gray-700 hover:bg-gray-50"
-            (click)="cerrarModal()">
+            (click)="cerrarModal()"
+          >
             Cancelar
           </button>
           <button
             type="submit"
-            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400">
+            class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
+          >
             Guardar
           </button>
         </div>
@@ -190,17 +262,34 @@
   <div
     *ngIf="passwordModalOpen"
     class="fixed inset-0 z-50 flex items-center justify-center p-4"
-    (keydown.escape)="cerrarModalPassword()">
-    <div class="fixed inset-0 bg-black/40" (click)="cerrarModalPassword()"></div>
+    (keydown.escape)="cerrarModalPassword()"
+  >
+    <div
+      class="fixed inset-0 bg-black/40"
+      (click)="cerrarModalPassword()"
+    ></div>
 
-    <div class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-lg">
+    <div
+      class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-lg"
+    >
       <div class="mb-4 flex items-center justify-between">
         <h5 class="text-lg font-semibold text-gray-900">Cambiar Contraseña</h5>
         <button
           class="rounded-full p-2 text-gray-500 hover:bg-gray-100 hover:text-gray-700"
-          (click)="cerrarModalPassword()">
-          <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/>
+          (click)="cerrarModalPassword()"
+        >
+          <svg
+            class="h-5 w-5"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            viewBox="0 0 24 24"
+          >
+            <path
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              d="M6 18L18 6M6 6l12 12"
+            />
           </svg>
         </button>
       </div>
@@ -211,16 +300,58 @@
           class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm text-gray-900 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-200"
           [(ngModel)]="nuevaPassword"
           placeholder="Nueva Contraseña"
-          required />
+          required
+        />
       </div>
 
       <div class="mt-5 flex items-center justify-end gap-2">
         <button
           class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-400"
-          (click)="actualizarPassword()">
+          (click)="actualizarPassword()"
+        >
           Actualizar
         </button>
       </div>
     </div>
   </div>
 </div>
+@if (cursosModalOpen) {
+  <div class="fixed inset-0 z-50 flex items-center justify-center p-4">
+    <div class="fixed inset-0 bg-black/40" (click)="cerrarModalCursos()"></div>
+
+    <div
+      class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-lg"
+    >
+      <h5 class="text-lg font-semibold mb-4">Asignar Cursos</h5>
+
+      <div class="space-y-2 max-h-60 overflow-y-auto">
+        @for (curso of cursosDisponibles; track curso._id) {
+          <label class="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              [checked]="usuarioSeleccionado.cursos?.includes(curso._id)"
+              (change)="toggleCurso(curso._id, $event)"
+            />
+            {{ formatearNombreCurso(curso.nombre) }}
+          </label>
+        }
+      </div>
+
+      <div class="mt-4 flex justify-end gap-2">
+        <button
+          class="rounded-lg border px-4 py-2 text-sm"
+          (click)="cerrarModalCursos()"
+        >
+          Cancelar
+        </button>
+
+        <button
+          class="rounded-lg bg-emerald-600 px-4 py-2 text-sm text-white"
+          (click)="guardarCursos()"
+        >
+          Guardar
+        </button>
+      </div>
+    </div>
+  </div>
+}
