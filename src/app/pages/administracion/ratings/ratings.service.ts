@@ -4,7 +4,7 @@ import { environment } from '../../../../env/env.prod';
 
 @Injectable({ providedIn: 'root' })
 export class RatingsService {
-  private baseUrl = environment.apiUrl;
+  private baseUrl = environment.apiUrl + '/ratings';
 
   constructor(private http: HttpClient) {}
 

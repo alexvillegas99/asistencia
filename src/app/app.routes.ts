@@ -122,6 +122,14 @@ export const routes: Routes = [
           import(
             './pages/administracion/justificacion-faltas/justificacion-faltas.component'
           ).then((m) => m.JustificacionFaltasComponent),
+      },
+        {
+        path: 'calificacion-asesores',
+        title: 'Calificacion Asesores',
+        loadComponent: () =>
+          import(
+            './pages/administracion/ratings/ratings-dashboard/ratings-dashboard.component'
+          ).then((m) => m.RatingsDashboardComponent),
       }
     ],
   },

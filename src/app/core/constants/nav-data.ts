@@ -57,6 +57,13 @@ export const NAVBARDATA: INavbarData[] = [
     items: [],
     roles: ['ADMIN', 'PROFESOR', 'PSICOLOGO', 'ASESOR'] as Rol[],
   },
+    {
+    routeLink: '/calificacion-asesores',
+    icon: 'assets/menu/operador.png',
+    label: 'Calificacion asesores',
+    items: [],
+    roles: ['ADMIN','ASESOR'] as Rol[],
+  },
 
   // ===== Reportes (acceso total para los 3 perfiles + admin) =====
   {

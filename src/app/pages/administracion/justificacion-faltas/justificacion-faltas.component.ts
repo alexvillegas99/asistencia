@@ -174,7 +174,8 @@ justificar(fecha: string) {
       cursoId: this.cursoSeleccionado._id,
       fecha,
       observacion,
-      usuario: this.authService.user.email
+      usuario: this.authService.user.nombre
+
     }).subscribe({
       next: () => {
         this.faltas = this.faltas.filter(f => f !== fecha);
